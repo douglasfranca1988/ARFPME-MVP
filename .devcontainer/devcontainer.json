@@ -1,0 +1,83 @@
+{
+  "name": "ARFPME MVP",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "backend",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+  
+  // Forward ports
+  "forwardPorts": [3000, 5173, 5432, 6379, 9000, 9001, 5050, 8025],
+  "portsAttributes": {
+    "3000": { "label": "Backend API", "onAutoForward": "notify" },
+    "5173": { "label": "Frontend", "onAutoForward": "openBrowser" },
+    "5432": { "label": "PostgreSQL" },
+    "9001": { "label": "MinIO Console" },
+    "5050": { "label": "pgAdmin" },
+    "8025": { "label": "Mailhog" }
+  },
+
+  // VS Code extensions
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "prisma.prisma",
+        "esbenp.prettier-vscode",
+        "dbaeumer.vscode-eslint",
+        "bradlc.vscode-tailwindcss",
+        "formulahendry.auto-rename-tag",
+        "christian-kohler.path-intellisense",
+        "usernamehw.errorlens",
+        "mikestead.dotenv",
+        "orta.vscode-jest",
+        "humao.rest-client",
+        "ms-azuretools.vscode-docker"
+      ],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "editor.formatOnSave": true,
+        "editor.codeActionsOnSave": {
+          "source.fixAll.eslint": "explicit"
+        },
+        "files.associations": {
+          "*.prisma": "prisma"
+        }
+      }
+    }
+  },
+
+  // Environment variables (non-secret)
+  "remoteEnv": {
+    "NODE_ENV": "development",
+    "API_PREFIX": "api/v1",
+    "FRONTEND_URL": "http://localhost:5173",
+    "DATABASE_URL": "postgresql://arfpme:arfpme123@postgres:5432/arfpme?schema=public",
+    "REDIS_URL": "redis://redis:6379",
+    "MINIO_ENDPOINT": "minio:9000",
+    "MINIO_ACCESS_KEY": "minioadmin",
+    "MINIO_SECRET_KEY": "minioadmin123",
+    "MINIO_BUCKET": "arfpme",
+    "MINIO_USE_SSL": "false",
+    "MAIL_HOST": "mailhog",
+    "MAIL_PORT": "1025",
+    "MAIL_USER": "",
+    "MAIL_PASS": "",
+    "MAIL_FROM": "ARFPME Dev <noreply@arfpme.org.br>",
+    "ASAAS_ENV": "sandbox",
+    "EFI_ENV": "sandbox",
+    "ENABLE_MOCK_GATEWAY": "true",
+    "LOG_LEVEL": "debug"
+  },
+
+  // Secrets (configure no GitHub: Settings > Codespaces > Secrets)
+  "secrets": [
+    "JWT_SECRET",
+    "JWT_REFRESH_SECRET",
+    "POSTGRES_PASSWORD",
+    "MINIO_ROOT_PASSWORD"
+  ],
+
+  // Post-create command
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+
+  // Git config
+  "remoteUser": "node"
+}
