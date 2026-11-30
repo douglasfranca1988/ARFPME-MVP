@@ -26,7 +26,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
 
       - name: Install dependencies (backend)
         working-directory: ./backend
@@ -90,7 +89,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
 
       - name: Install dependencies (backend)
         working-directory: ./backend
@@ -151,7 +149,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
 
       # Backend Build
       - name: Install dependencies (backend)
@@ -251,9 +248,8 @@ jobs:
       - name: Deploy to server
         run: |
           echo "Deploy would happen here via SSH/Ansible/Kubernetes"
-          echo "This is a placeholder for actual deployment logic"
-          
+          echo "A implantação real pode ser configurada posteriormente"
+
       - name: Notify
         run: |
           echo "Deployment completed!"
-          # Add Slack/Discord/Email notification here
