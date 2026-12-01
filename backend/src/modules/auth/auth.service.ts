@@ -342,18 +342,18 @@ export class AuthService {
     return user;
   }
 
-  private createPayload(user: any): JwtPayload {
-    const permissions = user.perfis.flatMap((up: any) =>
-      up.perfil.permissoes.map((pp: any) => pp.permissao.codigo),
-    );
+private createPayload(user: any): JwtPayload {
+  const permissions = user.perfis.flatMap((up: any) =>
+    up.perfil.permissoes.map((pp: any) => pp.permissao.codigo),
+  ) as string[];   // ← adicionado
 
-    return {
-      sub: user.id,
-      email: user.email,
-      nome: user.nome,
-      permissions: [...new Set(permissions)],
-    };
-  }
+  return {
+    sub: user.id,
+    email: user.email,
+    nome: user.nome,
+    permissions: [...new Set<string>(permissions)],  // ← tipado
+  };
+}
 
   private async createSession(userId: string, ip?: string, userAgent?: string) {
     const token = randomBytes(32).toString('hex');
