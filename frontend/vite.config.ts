@@ -19,13 +19,8 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
-    proxy: {
-      '/api': {
-        target: 'http://localhost:3000',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, '/api/v1'),
-      },
-    },
+    // No Codespaces, NÃO use proxy para localhost:3000
+    // O frontend deve chamar a URL pública do backend
   },
   build: {
     outDir: 'dist',
