@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import { Injectable, UnauthorizedException, ConflictException, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
@@ -262,7 +263,7 @@ export class AuthService {
     if (!user) return { success: true };
 
     // Generate reset token
-    const token = crypto.randomBytes(32).toString('hex');
+    const token = randomBytes(32).toString('hex');
     const tokenHash = await argon2.hash(token);
 
     await this.prisma.recuperacaoSenha.create({
@@ -355,7 +356,7 @@ export class AuthService {
   }
 
   private async createSession(userId: string, ip?: string, userAgent?: string) {
-    const token = crypto.randomBytes(32).toString('hex');
+    const token = randomBytes(32).toString('hex');
     const tokenHash = await argon2.hash(token);
 
     return this.prisma.sessao.create({
