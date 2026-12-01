@@ -63,3 +63,5 @@ export class UpdateDependentDto {
   @IsEnum(['ATIVO', 'INATIVO', 'REMOVIDO_LIMITE_IDADE'])
   status?: string;
 }
+// ... imports existentes ...
+export { DependentFilterDto } from '../../common/dto/filter.dto';
