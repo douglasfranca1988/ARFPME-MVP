@@ -283,3 +283,5 @@ export class UpdateDescontoFolhaDto {
   @IsString()
   motivo?: string;
 }
+// ... imports existentes ...
+export { AssociateFilterDto } from '../../common/dto/filter.dto';
