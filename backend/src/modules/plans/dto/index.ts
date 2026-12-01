@@ -142,3 +142,5 @@ export class UpdatePlanDto {
   @IsUUID()
   categoriaPaiId?: string;
 }
+// ... imports existentes ...
+export { PlanFilterDto } from '../../common/dto/filter.dto';
