@@ -1,6 +1,5 @@
 import { SetMetadata } from '@nestjs/common';
-import { Permissao } from '@prisma/client';
 
 export const PERMISSIONS_KEY = 'permissions';
-export const RequirePermissions = (...permissions: Permissao['codigo'][]) =>
+export const RequirePermissions = (...permissions: string[]) =>
   SetMetadata(PERMISSIONS_KEY, permissions);
