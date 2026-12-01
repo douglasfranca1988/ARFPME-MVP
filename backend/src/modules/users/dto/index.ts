@@ -67,3 +67,5 @@ export class UpdateUserDto {
   @IsUUID('4', { each: true })
   perfilIds?: string[];
 }
+// ... imports existentes ...
+export { UserFilterDto } from '../../common/dto/filter.dto';
