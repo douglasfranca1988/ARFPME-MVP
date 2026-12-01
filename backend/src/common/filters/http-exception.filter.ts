@@ -29,10 +29,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
     let details: unknown = null;
 
     if (exception instanceof HttpException) {
-      const exceptionResponse = exception.getResponse();
-      message = exceptionResponse['message'] || exception.message;
-      errorCode = exceptionResponse['errorCode'] || exception.name;
-      details = exceptionResponse['details'] || null;
+      const exceptionResponse = exception.getResponse() as Record<string, unknown>;
+      message = (exceptionResponse['message'] as string) || exception.message;
+      errorCode = (exceptionResponse['errorCode'] as string) || exception.name;
+      details = exceptionResponse['details'] ?? null;
     } else if (exception instanceof Prisma.PrismaClientKnownRequestError) {
       return this.handlePrismaError(exception, response, request);
     } else if (exception instanceof ZodError) {
@@ -42,7 +42,6 @@ export class HttpExceptionFilter implements ExceptionFilter {
       errorCode = exception.name;
     }
 
-    // Log error
     if (status >= 500) {
       this.logger.error(
         `${request.method} ${request.url} - ${status} - ${message}`,
@@ -76,20 +75,17 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     switch (exception.code) {
       case 'P2002': {
-        // Unique constraint violation
         const fields = (exception.meta?.target as string[])?.join(', ') || 'campo';
         message = `Já existe um registro com este ${fields}`;
         errorCode = 'DUPLICATE_ENTRY';
         break;
       }
       case 'P2003': {
-        // Foreign key constraint violation
         message = 'Referência inválida: registro relacionado não encontrado';
         errorCode = 'FOREIGN_KEY_VIOLATION';
         break;
       }
       case 'P2025': {
-        // Record not found
         status = HttpStatus.NOT_FOUND;
         message = 'Registro não encontrado';
         errorCode = 'NOT_FOUND';
