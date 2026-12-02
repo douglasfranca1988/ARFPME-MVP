@@ -1,0 +1,944 @@
+// ARFPME - Prisma Schema (Fase 1)
+// ============================================================
+// Execute: npx prisma generate && npx prisma migrate dev --name init
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = ["jsonProtocol"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+enum Sexo {
+  M
+  F
+  O
+}
+
+enum EstadoCivil {
+  SOLTEIRO
+  CASADO
+  DIVORCIADO
+  VIUVO
+  UNIAO_ESTAVEL
+}
+
+enum CategoriaSocio {
+  TITULAR
+  CONTRIBUINTE
+  HONORARIO
+}
+
+enum StatusSocio {
+  ATIVO
+  INADIMPLENTE
+  SUSPENSO
+  CANCELADO
+}
+
+enum StatusDependente {
+  ATIVO
+  INATIVO
+  REMOVIDO_LIMITE_IDADE
+}
+
+enum ParentescoTipo {
+  CONJUGE
+  FILHO
+  ENTEADO
+  PAI
+  MAE
+  OUTRO
+}
+
+enum ParentescoPolicial {
+  TITULAR
+  CONJUGE
+  FILHO
+  PAI
+  MAE
+  OUTRO
+}
+
+enum FormaCobranca {
+  BOLETO
+  PIX
+  FOLHA
+  MANUAL
+}
+
+enum StatusCobranca {
+  PENDENTE
+  VENCIDA
+  PAGA
+  PARCIAL
+  CANCELADA
+  DESCONTO_FOLHA
+}
+
+enum FormaPagamentoCodigo {
+  BOLETO
+  PIX
+  DINHEIRO
+  TRANSFERENCIA
+  FOLHA
+  CARTAO_CREDITO
+  CARTAO_DEBITO
+}
+
+enum StatusPagamento {
+  CONFIRMADO
+  PENDENTE
+  ESTORNADO
+  REJEITADO
+}
+
+enum GatewayProvedor {
+  ASAAS
+  EFI
+  SICOOB
+  SICREDI
+  BANCO_DO_BRASIL
+  MOCK
+}
+
+enum WebhookStatus {
+  PENDENTE
+  PROCESSADO
+  ERRO
+  DUPLICADO
+}
+
+enum TipoRelatorio {
+  SOCIOS_FORMA_COBRANCA
+  REPASSE_FOLHA
+  INADIMPLENCIA
+  RECEBIMENTOS
+  SOCIOS_DEPENDENTES
+  DASHBOARD
+}
+
+enum FormatoRelatorio {
+  PDF
+  EXCEL
+  CSV
+}
+
+enum StatusRelatorio {
+  SOLICITADO
+  PROCESSANDO
+  CONCLUIDO
+  ERRO
+}
+
+enum SolicitacaoLGPDTipo {
+  ACESSO
+  RETIFICACAO
+  EXCLUSAO
+  ANONIMIZACAO
+  PORTABILIDADE
+  OPOSICAO
+}
+
+enum SolicitacaoLGPDStatus {
+  SOLICITADA
+  EM_ANALISE
+  APROVADA
+  REJEITADA
+  CONCLUIDA
+}
+
+enum CanalEnvio {
+  EMAIL
+  WHATSAPP
+  SMS
+  PUSH
+}
+
+enum StatusEnvio {
+  PENDENTE
+  ENVIADO
+  ENTREGUE
+  FALHOU
+  CANCELADO
+}
+
+enum AuditoriaAcao {
+  CREATE
+  UPDATE
+  DELETE
+  SOFT_DELETE
+  RESTORE
+  LOGIN
+  LOGOUT
+  PASSWORD_CHANGE
+  EXPORT
+  IMPORT
+  MANUAL_BAIXA
+  STATUS_CHANGE
+  DESCONTO_FOLHA_CHANGE
+}
+
+// ============================================================
+// MODELS - SEGURANÇA E USUÁRIOS
+// ============================================================
+
+model Usuario {
+  id                String   @id @default(uuid())
+  email             String   @unique @db.Citext
+  senhaHash         String   @map("senha_hash")
+  nome              String
+  telefone          String?
+  ativo             Boolean  @default(true)
+  doisFatoresAtivo  Boolean  @default(false) @map("dois_fatores_ativo")
+  ultimoLogin       DateTime? @map("ultimo_login")
+  criadoEm          DateTime @default(now()) @map("criado_em")
+  atualizadoEm      DateTime @updatedAt @map("atualizado_em")
+  criadoPorId       String?  @map("criado_por_id")
+  atualizadoPorId   String?  @map("atualizado_por_id")
+  deletadoEm        DateTime? @map("deletado_em")
+
+  perfis            UsuarioPerfil[]
+  sessoes           Sessao[]
+  recuperacoes      RecuperacaoSenha[]
+  totpSecret        TotpSecret?
+  logsAuditoria     LogAuditoria[] @relation("UsuarioLogs")
+  sociosCriados     Socio[] @relation("SocioCriadoPor")
+  sociosAtualizados Socio[] @relation("SocioAtualizadoPor")
+  dependentesCriados Dependente[] @relation("DependenteCriadoPor")
+  dependentesAtualizados Dependente[] @relation("DependenteAtualizadoPor")
+  cobrancasCriadas  Cobranca[] @relation("CobrancaCriadoPor")
+  cobrancasAtualizadas Cobranca[] @relation("CobrancaAtualizadoPor")
+  pagamentosRegistrados Pagamento[] @relation("PagamentoRegistradoPor")
+  pagamentosConfirmados Pagamento[] @relation("PagamentoConfirmadoPor")
+  autorizacoesCriadas AutorizacaoDescontoFolha[] @relation("AutorizacaoCriadoPor")
+  autorizacoesAtualizadas AutorizacaoDescontoFolha[] @relation("AutorizacaoAtualizadoPor")
+  historicosStatusSocio HistoricoStatusSocio[] @relation("HistoricoStatusAlteradoPor")
+  historicosDescontoFolha HistoricoDescontoFolha[] @relation("HistoricoDescontoAlteradoPor")
+  configuracoesAlteradas Configuracao[] @relation("ConfiguracaoAlteradoPor")
+  relatoriosSolicitados RelatorioGerado[] @relation("RelatorioSolicitadoPor")
+  solicitacoesLgpdProcessadas SolicitacaoLGPD[] @relation("SolicitacaoLGPDProcessadoPor")
+  competenciasGeradas Competencia[] @relation("CompetenciaGeradoPor")
+
+  // Opposite relation fields
+  perfisAtribuidosPorMim UsuarioPerfil[] @relation("UsuarioPerfilAtribuidoPor")
+  historicosStatusDependenteAlterados HistoricoStatusDependente[] @relation("HistoricoStatusDependenteAlteradoPor")
+  webhooksReprocessadosPorMim WebhookReprocessamento[] @relation("WebhookReprocessadoPor")
+
+  @@map("usuario")
+}
+
+model Perfil {
+  id          String   @id @default(uuid())
+  nome        String   @unique
+  descricao   String?
+  sistema     Boolean  @default(false)
+  usuarios    UsuarioPerfil[]
+  permissoes  PerfilPermissao[]
+
+  @@map("perfil")
+}
+
+model Permissao {
+  id          String   @id @default(uuid())
+  codigo      String   @unique
+  descricao   String?
+  recurso     String
+  acao        String
+  perfis      PerfilPermissao[]
+
+  @@map("permissao")
+}
+
+model UsuarioPerfil {
+  usuarioId     String   @map("usuario_id")
+  perfilId      String   @map("perfil_id")
+  atribuidoEm   DateTime @default(now()) @map("atribuido_em")
+  atribuidoPorId String? @map("atribuido_por_id")
+
+  usuario       Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  perfil        Perfil   @relation(fields: [perfilId], references: [id], onDelete: Cascade)
+  atribuidoPor  Usuario? @relation("UsuarioPerfilAtribuidoPor", fields: [atribuidoPorId], references: [id])
+
+  @@id([usuarioId, perfilId])
+  @@map("usuario_perfil")
+}
+
+model PerfilPermissao {
+  perfilId      String @map("perfil_id")
+  permissaoId   String @map("permissao_id")
+
+  perfil        Perfil     @relation(fields: [perfilId], references: [id], onDelete: Cascade)
+  permissao     Permissao  @relation(fields: [permissaoId], references: [id], onDelete: Cascade)
+
+  @@id([perfilId, permissaoId])
+  @@map("perfil_permissao")
+}
+
+model TotpSecret {
+  usuarioId     String @unique @map("usuario_id")
+  secretEncrypted String @map("secret_encrypted")
+  criadoEm      DateTime @default(now()) @map("criado_em")
+
+  usuario       Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@map("totp_secret")
+}
+
+model Sessao {
+  id        String   @id @default(uuid())
+  usuarioId String   @map("usuario_id")
+  tokenHash String   @unique @map("token_hash")
+  ip        String?
+  userAgent String?  @map("user_agent")
+  expiraEm  DateTime @map("expira_em")
+  criadoEm  DateTime @default(now()) @map("criado_em")
+  revogada  Boolean  @default(false)
+
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@index([expiraEm])
+  @@map("sessao")
+}
+
+model RecuperacaoSenha {
+  id        String   @id @default(uuid())
+  usuarioId String   @map("usuario_id")
+  tokenHash String   @unique @map("token_hash")
+  expiraEm  DateTime @map("expira_em")
+  usado     Boolean  @default(false)
+  usadoEm   DateTime? @map("usado_em")
+
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@map("recuperacao_senha")
+}
+
+model LogAuditoria {
+  id              String   @id @default(uuid())
+  usuarioId       String?  @map("usuario_id")
+  entidade        String
+  entidadeId      String   @map("entidade_id")
+  acao            AuditoriaAcao
+  dadosAnteriores Json?    @map("dados_anteriores")
+  dadosNovos      Json?    @map("dados_novos")
+  ip              String?
+  userAgent       String?  @map("user_agent")
+  criadoEm        DateTime @default(now()) @map("criado_em")
+
+  usuario         Usuario? @relation("UsuarioLogs", fields: [usuarioId], references: [id], onDelete: SetNull)
+
+  @@index([entidade, entidadeId])
+  @@index([usuarioId])
+  @@index([criadoEm])
+  @@map("log_auditoria")
+}
+
+// ============================================================
+// MODELS - ENDEREÇO E VÍNCULO PM
+// ============================================================
+
+model Endereco {
+  id        String   @id @default(uuid())
+  cep       String
+  rua       String
+  numero    String
+  complemento String?
+  bairro    String
+  cidade    String
+  uf        String
+  criadoEm  DateTime @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+
+  socios    Socio[]
+
+  @@map("endereco")
+}
+
+model VinculoPM {
+  id                String   @id @default(uuid())
+  postoGraduacao    String   @map("posto_graduacao")
+  matriculaFuncional String  @map("matricula_funcional")
+  lotacaoUnidade    String   @map("lotacao_unidade")
+  parentescoPolicial ParentescoPolicial @map("parentesco_policial")
+  criadoEm          DateTime @default(now()) @map("criado_em")
+  atualizadoEm      DateTime @updatedAt @map("atualizado_em")
+
+  socios            Socio[]
+
+  @@map("vinculo_pm")
+}
+
+// ============================================================
+// MODELS - PLANOS E CATEGORIAS
+// ============================================================
+
+model CategoriaPlano {
+  id                    String   @id @default(uuid())
+  nome                  String   @unique
+  descricao             String?
+  valorMensal           Decimal  @db.Decimal(10, 2) @map("valor_mensal")
+  diaVencimento         Int      @map("dia_vencimento")
+  permiteDescontoFolha  Boolean  @default(false) @map("permite_desconto_folha")
+  ativo                 Boolean  @default(true)
+  categoriaPaiId        String?  @map("categoria_pai_id")
+  criadoEm              DateTime @default(now()) @map("criado_em")
+  atualizadoEm          DateTime @updatedAt @map("atualizado_em")
+
+  categoriaPai          CategoriaPlano? @relation("CategoriaHierarquia", fields: [categoriaPaiId], references: [id], onDelete: SetNull)
+  categoriasFilhas      CategoriaPlano[] @relation("CategoriaHierarquia")
+  socios                Socio[]
+  regrasDependente      RegraDependente[]
+  configuracoes         ConfiguracaoPlano?
+  regrasJurosMulta      RegraJurosMulta[]
+  cobrancas             Cobranca[]
+
+  @@map("categoria_plano")
+}
+
+model RegraDependente {
+  id                  String   @id @default(uuid())
+  categoriaPlanoId    String   @map("categoria_plano_id")
+  parentescoTipo      ParentescoTipo @map("parentesco_tipo")
+  idadeLimite         Int?     @map("idade_limite")
+  valorAdicional      Decimal  @db.Decimal(10, 2) @map("valor_adicional")
+  percentualDesconto  Decimal? @db.Decimal(5, 2) @map("percentual_desconto")
+  obrigatorio         Boolean  @default(false)
+  criadoEm            DateTime @default(now()) @map("criado_em")
+  atualizadoEm        DateTime @updatedAt @map("atualizado_em")
+
+  categoriaPlano      CategoriaPlano @relation(fields: [categoriaPlanoId], references: [id], onDelete: Cascade)
+
+  @@unique([categoriaPlanoId, parentescoTipo])
+  @@map("regra_dependente")
+}
+
+model ParentescoTipoConfig {
+  id                    String   @id @default(uuid())
+  codigo                String   @unique
+  descricao             String
+  idadeLimitePadrao     Int?     @map("idade_limite_padrao")
+  permiteMaiorIdade     Boolean  @default(false) @map("permite_maior_idade")
+  ordem                 Int      @default(0)
+
+  @@map("parentesco_tipo_config")
+}
+
+// ============================================================
+// MODELS - SÓCIOS
+// ============================================================
+
+model Socio {
+  id                    String   @id @default(uuid())
+  numeroMatricula       String   @unique @map("numero_matricula")
+  nomeCompleto          String   @map("nome_completo")
+  cpf                   String   @unique
+  rg                    String?
+  dataNascimento        DateTime @db.Date @map("data_nascimento")
+  sexo                  Sexo
+  estadoCivil           EstadoCivil @map("estado_civil")
+  fotoUrl               String?  @map("foto_url")
+  telefone              String
+  whatsapp              String?
+  email                 String?  @db.Citext
+  dataAdmissao          DateTime @db.Date @map("data_admissao")
+  categoria             CategoriaSocio
+  status                StatusSocio
+  observacoes           String?  @db.Text
+  ativo                 Boolean  @default(true)
+  lgpdConsentimento     Boolean  @default(false) @map("lgpd_consentimento")
+  lgpdConsentimentoEm   DateTime? @map("lgpd_consentimento_em")
+  enderecoId            String   @map("endereco_id")
+  vinculoPmId           String?  @map("vinculo_pm_id")
+  categoriaPlanoId      String   @map("categoria_plano_id")
+  criadoPorId           String   @map("criado_por_id")
+  atualizadoPorId       String   @map("atualizado_por_id")
+  criadoEm              DateTime @default(now()) @map("criado_em")
+  atualizadoEm          DateTime @updatedAt @map("atualizado_em")
+  deletadoEm            DateTime? @map("deletado_em")
+
+  endereco              Endereco @relation(fields: [enderecoId], references: [id], onDelete: Restrict)
+  vinculoPm             VinculoPM? @relation(fields: [vinculoPmId], references: [id], onDelete: SetNull)
+  categoriaPlano        CategoriaPlano @relation(fields: [categoriaPlanoId], references: [id], onDelete: Restrict)
+  criadoPor             Usuario @relation("SocioCriadoPor", fields: [criadoPorId], references: [id], onDelete: Restrict)
+  atualizadoPor         Usuario @relation("SocioAtualizadoPor", fields: [atualizadoPorId], references: [id], onDelete: Restrict)
+  dependentes           Dependente[]
+  autorizacaoDescontoFolha AutorizacaoDescontoFolha?
+  cobrancas             Cobranca[]
+  historicosStatus      HistoricoStatusSocio[]
+  historicosDescontoFolha HistoricoDescontoFolha[]
+  consentimentos        ConsentimentoLGPD[]
+  solicitacoesLgpd      SolicitacaoLGPD[]
+
+  @@index([status])
+  @@index([categoria])
+  @@index([dataAdmissao])
+  @@index([ativo, status])
+  @@map("socio")
+}
+
+model AutorizacaoDescontoFolha {
+  id                  String   @id @default(uuid())
+  socioId             String   @unique @map("socio_id")
+  ativo               Boolean  @default(false)
+  matriculaDesconto   String?  @map("matricula_desconto")
+  dataAutorizacao     DateTime? @db.Date @map("data_autorizacao")
+  termoArquivoUrl     String?  @map("termo_arquivo_url")
+  termoArquivoNome    String?  @map("termo_arquivo_nome")
+  criadoPorId         String   @map("criado_por_id")
+  atualizadoPorId     String   @map("atualizado_por_id")
+  criadoEm            DateTime @default(now()) @map("criado_em")
+  atualizadoEm        DateTime @updatedAt @map("atualizado_em")
+
+  socio               Socio @relation(fields: [socioId], references: [id], onDelete: Cascade)
+  criadoPor           Usuario @relation("AutorizacaoCriadoPor", fields: [criadoPorId], references: [id], onDelete: Restrict)
+  atualizadoPor       Usuario @relation("AutorizacaoAtualizadoPor", fields: [atualizadoPorId], references: [id], onDelete: Restrict)
+
+  @@index([ativo])
+  @@map("autorizacao_desconto_folha")
+}
+
+model HistoricoStatusSocio {
+  id              String   @id @default(uuid())
+  socioId         String   @map("socio_id")
+  statusAnterior  StatusSocio @map("status_anterior")
+  statusNovo      StatusSocio @map("status_novo")
+  motivo          String?
+  alteradoPorId   String   @map("alterado_por_id")
+  criadoEm        DateTime @default(now()) @map("criado_em")
+
+  socio           Socio @relation(fields: [socioId], references: [id], onDelete: Cascade)
+  alteradoPor     Usuario @relation("HistoricoStatusAlteradoPor", fields: [alteradoPorId], references: [id], onDelete: Restrict)
+
+  @@index([socioId])
+  @@index([criadoEm])
+  @@map("historico_status_socio")
+}
+
+model HistoricoDescontoFolha {
+  id                  String   @id @default(uuid())
+  socioId             String   @map("socio_id")
+  autorizacaoAnterior Boolean  @map("autorizacao_anterior")
+  autorizacaoNova     Boolean  @map("autorizacao_nova")
+  motivo              String?
+  alteradoPorId       String   @map("alterado_por_id")
+  criadoEm            DateTime @default(now()) @map("criado_em")
+
+  socio               Socio @relation(fields: [socioId], references: [id], onDelete: Cascade)
+  alteradoPor         Usuario @relation("HistoricoDescontoAlteradoPor", fields: [alteradoPorId], references: [id], onDelete: Restrict)
+
+  @@index([socioId])
+  @@index([criadoEm])
+  @@map("historico_desconto_folha")
+}
+
+// ============================================================
+// MODELS - DEPENDENTES
+// ============================================================
+
+model Dependente {
+  id                String   @id @default(uuid())
+  socioId           String   @map("socio_id")
+  nomeCompleto      String   @map("nome_completo")
+  cpf               String?  @unique
+  dataNascimento    DateTime @db.Date @map("data_nascimento")
+  parentescoTipo    ParentescoTipo @map("parentesco_tipo")
+  fotoUrl           String?  @map("foto_url")
+  status            StatusDependente
+  ativo             Boolean  @default(true)
+  criadoPorId       String   @map("criado_por_id")
+  atualizadoPorId   String   @map("atualizado_por_id")
+  criadoEm          DateTime @default(now()) @map("criado_em")
+  atualizadoEm      DateTime @updatedAt @map("atualizado_em")
+  deletadoEm        DateTime? @map("deletado_em")
+
+  socio             Socio @relation(fields: [socioId], references: [id], onDelete: Cascade)
+  criadoPor         Usuario @relation("DependenteCriadoPor", fields: [criadoPorId], references: [id], onDelete: Restrict)
+  atualizadoPor     Usuario @relation("DependenteAtualizadoPor", fields: [atualizadoPorId], references: [id], onDelete: Restrict)
+  historicosStatus  HistoricoStatusDependente[]
+
+  @@index([socioId])
+  @@index([cpf])
+  @@index([status])
+  @@index([dataNascimento])
+  @@map("dependente")
+}
+
+model HistoricoStatusDependente {
+  id              String   @id @default(uuid())
+  dependenteId    String   @map("dependente_id")
+  statusAnterior  StatusDependente @map("status_anterior")
+  statusNovo      StatusDependente @map("status_novo")
+  motivo          String?
+  alteradoPorId   String   @map("alterado_por_id")
+  criadoEm        DateTime @default(now()) @map("criado_em")
+
+  dependente      Dependente @relation(fields: [dependenteId], references: [id], onDelete: Cascade)
+  alteradoPor     Usuario @relation("HistoricoStatusDependenteAlteradoPor", fields: [alteradoPorId], references: [id], onDelete: Restrict)
+
+  @@index([dependenteId])
+  @@index([criadoEm])
+  @@map("historico_status_dependente")
+}
+
+// ============================================================
+// MODELS - COMPETÊNCIA E COBRANÇAS
+// ============================================================
+
+model Competencia {
+  id            String   @id @default(uuid())
+  ano           Int
+  mes           Int
+  dataVencimento DateTime @db.Date @map("data_vencimento")
+  dataGeracao   DateTime? @db.Date @map("data_geracao")
+  status        String   @default("aberta")
+  geradoPorId   String?  @map("gerado_por_id")
+  criadoEm      DateTime @default(now()) @map("criado_em")
+  atualizadoEm  DateTime @updatedAt @map("atualizado_em")
+
+  geradoPor     Usuario? @relation("CompetenciaGeradoPor", fields: [geradoPorId], references: [id], onDelete: SetNull)
+  cobrancas     Cobranca[]
+
+  @@unique([ano, mes])
+  @@index([status])
+  @@map("competencia")
+}
+
+model Cobranca {
+  id                        String   @id @default(uuid())
+  socioId                   String   @map("socio_id")
+  competenciaId             String   @map("competencia_id")
+  categoriaPlanoId          String   @map("categoria_plano_id")
+  valorOriginal             Decimal  @db.Decimal(10, 2) @map("valor_original")
+  valorDescontoDependentes  Decimal  @default(0) @db.Decimal(10, 2) @map("valor_desconto_dependentes")
+  valorAcrescimoDependentes Decimal  @default(0) @db.Decimal(10, 2) @map("valor_acrescimo_dependentes")
+  valorJuros                Decimal  @default(0) @db.Decimal(10, 2) @map("valor_juros")
+  valorMulta                Decimal  @default(0) @db.Decimal(10, 2) @map("valor_multa")
+  valorTotal                Decimal  @db.Decimal(10, 2) @map("valor_total")
+  dataVencimento            DateTime @db.Date @map("data_vencimento")
+  status                    StatusCobranca @default(PENDENTE)
+  formaCobranca             FormaCobranca @map("forma_cobranca")
+  nossoNumero               String?  @map("nosso_numero")
+  codigoBarras              String?  @map("codigo_barras")
+  pixQrcode                 String?  @map("pix_qrcode")
+  pixCopiaCola              String?  @map("pix_copia_cola")
+  pixTxid                   String?  @map("pix_txid")
+  gatewayPagamentoId        String?  @map("gateway_pagamento_id")
+  gatewayCobrancaId         String?  @map("gateway_cobranca_id")
+  enviadoEm                 DateTime? @map("enviado_em")
+  pagoEm                    DateTime? @map("pago_em")
+  canceladoEm               DateTime? @map("cancelado_em")
+  canceladoMotivo           String?  @db.Text @map("cancelado_motivo")
+  criadoPorId               String   @map("criado_por_id")
+  atualizadoPorId           String   @map("atualizado_por_id")
+  criadoEm                  DateTime @default(now()) @map("criado_em")
+  atualizadoEm              DateTime @updatedAt @map("atualizado_em")
+
+  socio                     Socio @relation(fields: [socioId], references: [id], onDelete: Cascade)
+  competencia               Competencia @relation(fields: [competenciaId], references: [id], onDelete: Restrict)
+  categoriaPlano            CategoriaPlano @relation(fields: [categoriaPlanoId], references: [id], onDelete: Restrict)
+  gatewayPagamento          GatewayPagamento? @relation(fields: [gatewayPagamentoId], references: [id], onDelete: SetNull)
+  criadoPor                 Usuario @relation("CobrancaCriadoPor", fields: [criadoPorId], references: [id], onDelete: Restrict)
+  atualizadoPor             Usuario @relation("CobrancaAtualizadoPor", fields: [atualizadoPorId], references: [id], onDelete: Restrict)
+  pagamentos                Pagamento[]
+  tentativasEnvio           TentativaEnvioCobranca[]
+  rateios                   PagamentoRateio[]
+
+  @@unique([socioId, competenciaId])
+  @@index([status])
+  @@index([dataVencimento])
+  @@index([formaCobranca])
+  @@index([gatewayCobrancaId])
+  @@map("cobranca")
+}
+
+model TentativaEnvioCobranca {
+  id            String   @id @default(uuid())
+  cobrancaId    String   @map("cobranca_id")
+  canal         CanalEnvio
+  destinatario  String
+  status        StatusEnvio @default(PENDENTE)
+  erro          String?
+  templateId    String?  @map("template_id")
+  tentadoEm     DateTime @default(now()) @map("tentado_em")
+  entregueEm    DateTime? @map("entregue_em")
+
+  cobranca      Cobranca @relation(fields: [cobrancaId], references: [id], onDelete: Cascade)
+  template      TemplateCobranca? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  @@index([cobrancaId])
+  @@index([status])
+  @@map("tentativa_envio_cobranca")
+}
+
+model TemplateCobranca {
+  id        String   @id @default(uuid())
+  nome      String   @unique
+  canal     CanalEnvio
+  assunto   String?
+  corpo     String   @db.Text
+  variaveis Json?
+  ativo     Boolean  @default(true)
+  padrao    Boolean  @default(false)
+  criadoEm  DateTime @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+
+  tentativas TentativaEnvioCobranca[]
+
+  @@map("template_cobranca")
+}
+
+// ============================================================
+// MODELS - PAGAMENTOS E GATEWAYS
+// ============================================================
+
+model FormaPagamento {
+  id          String   @id @default(uuid())
+  codigo      FormaPagamentoCodigo @unique
+  descricao   String
+  ativo       Boolean  @default(true)
+  requerGateway Boolean @default(false) @map("requer_gateway")
+
+  pagamentos  Pagamento[]
+
+  @@map("forma_pagamento")
+}
+
+model GatewayPagamento {
+  id                      String   @id @default(uuid())
+  nome                    String   @unique
+  provedor                GatewayProvedor
+  configuracaoCriptografada Json     @map("configuracao_criptografada")
+  ativo                   Boolean  @default(true)
+  homologacao             Boolean  @default(true)
+  criadoEm                DateTime @default(now()) @map("criado_em")
+  atualizadoEm            DateTime @updatedAt @map("atualizado_em")
+
+  cobrancas               Cobranca[]
+  pagamentos              Pagamento[]
+  webhooks                WebhookEvento[]
+
+  @@map("gateway_pagamento")
+}
+
+model Pagamento {
+  id                    String   @id @default(uuid())
+  cobrancaId            String   @map("cobranca_id")
+  formaPagamentoId      String   @map("forma_pagamento_id")
+  gatewayPagamentoId    String?  @map("gateway_pagamento_id")
+  valor                 Decimal  @db.Decimal(10, 2)
+  valorJuros            Decimal  @default(0) @db.Decimal(10, 2) @map("valor_juros")
+  valorMulta            Decimal  @default(0) @db.Decimal(10, 2) @map("valor_multa")
+  valorDesconto         Decimal  @default(0) @db.Decimal(10, 2) @map("valor_desconto")
+  valorLiquido          Decimal  @db.Decimal(10, 2) @map("valor_liquido")
+  dataPagamento         DateTime @db.Date @map("data_pagamento")
+  dataConfirmacao       DateTime? @map("data_confirmacao")
+  status                StatusPagamento @default(PENDENTE)
+  identificadorExterno  String?  @map("identificador_externo")
+  comprovanteUrl        String?  @map("comprovante_url")
+  observacoes           String?  @db.Text
+  registradoPorId       String   @map("registrado_por_id")
+  confirmadoPorId       String?  @map("confirmado_por_id")
+  criadoEm              DateTime @default(now()) @map("criado_em")
+  atualizadoEm          DateTime @updatedAt @map("atualizado_em")
+
+  cobranca              Cobranca @relation(fields: [cobrancaId], references: [id], onDelete: Cascade)
+  formaPagamento        FormaPagamento @relation(fields: [formaPagamentoId], references: [id], onDelete: Restrict)
+  gatewayPagamento      GatewayPagamento? @relation(fields: [gatewayPagamentoId], references: [id], onDelete: SetNull)
+  registradoPor         Usuario @relation("PagamentoRegistradoPor", fields: [registradoPorId], references: [id], onDelete: Restrict)
+  confirmadoPor         Usuario? @relation("PagamentoConfirmadoPor", fields: [confirmadoPorId], references: [id], onDelete: SetNull)
+  rateios               PagamentoRateio[]
+  webhooks              WebhookEvento[]
+
+  @@index([cobrancaId])
+  @@index([dataPagamento])
+  @@index([status])
+  @@index([identificadorExterno])
+  @@map("pagamento")
+}
+
+model PagamentoRateio {
+  id            String   @id @default(uuid())
+  pagamentoId   String   @map("pagamento_id")
+  cobrancaId    String   @map("cobranca_id")
+  valor         Decimal  @db.Decimal(10, 2)
+
+  pagamento     Pagamento @relation(fields: [pagamentoId], references: [id], onDelete: Cascade)
+  cobranca      Cobranca @relation(fields: [cobrancaId], references: [id], onDelete: Restrict)
+
+  @@map("pagamento_rateio")
+}
+
+// ============================================================
+// MODELS - WEBHOOKS
+// ============================================================
+
+model WebhookEvento {
+  id                    String   @id @default(uuid())
+  gatewayPagamentoId    String   @map("gateway_pagamento_id")
+  eventoTipo            String   @map("evento_tipo")
+  eventoIdExterno       String   @map("evento_id_externo")
+  payload               Json
+  assinatura            String?
+  statusProcessamento   WebhookStatus @default(PENDENTE) @map("status_processamento")
+  erroProcessamento     String?  @db.Text @map("erro_processamento")
+  pagamentoId           String?  @map("pagamento_id")
+  recebidoEm            DateTime @default(now()) @map("recebido_em")
+  processadoEm          DateTime? @map("processado_em")
+  tentativas            Int      @default(0)
+
+  gatewayPagamento      GatewayPagamento @relation(fields: [gatewayPagamentoId], references: [id], onDelete: Cascade)
+  pagamento             Pagamento? @relation(fields: [pagamentoId], references: [id], onDelete: SetNull)
+  reprocessamentos      WebhookReprocessamento[]
+
+  @@unique([gatewayPagamentoId, eventoIdExterno])
+  @@index([statusProcessamento])
+  @@index([recebidoEm])
+  @@map("webhook_evento")
+}
+
+model WebhookReprocessamento {
+  id                String   @id @default(uuid())
+  webhookEventoId   String   @map("webhook_evento_id")
+  erro              String?  @db.Text
+  reprocessadoPorId String   @map("reprocessado_por_id")
+  criadoEm          DateTime @default(now()) @map("criado_em")
+
+  webhookEvento     WebhookEvento @relation(fields: [webhookEventoId], references: [id], onDelete: Cascade)
+  reprocessadoPor   Usuario @relation("WebhookReprocessadoPor", fields: [reprocessadoPorId], references: [id], onDelete: Restrict)
+
+  @@map("webhook_reprocessamento")
+}
+
+// ============================================================
+// MODELS - CONFIGURAÇÕES
+// ============================================================
+
+model Configuracao {
+  id            String   @id @default(uuid())
+  chave         String   @unique
+  valor         Json
+  descricao     String?
+  tipo          String
+  sensivel      Boolean  @default(false)
+  alteradoPorId String?  @map("alterado_por_id")
+  criadoEm      DateTime @default(now()) @map("criado_em")
+  atualizadoEm  DateTime @updatedAt @map("atualizado_em")
+
+  alteradoPor   Usuario? @relation("ConfiguracaoAlteradoPor", fields: [alteradoPorId], references: [id], onDelete: SetNull)
+
+  @@map("configuracao")
+}
+
+model ConfiguracaoPlano {
+  id                        String   @id @default(uuid())
+  categoriaPlanoId          String   @unique @map("categoria_plano_id")
+  diaVencimento             Int      @map("dia_vencimento")
+  diasParaInadimplencia     Int      @default(30) @map("dias_para_inadimplencia")
+  percentualMulta           Decimal  @db.Decimal(5, 2) @map("percentual_multa")
+  percentualJurosMensal     Decimal  @db.Decimal(5, 2) @map("percentual_juros_mensal")
+  percentualJurosDiario     Decimal  @db.Decimal(5, 4) @map("percentual_juros_diario")
+  enviaLembreteAntecipado   Boolean  @default(true) @map("envia_lembrete_antecipado")
+  diasLembreteAntecipado    Int[]    @map("dias_lembrete_antecipado")
+  enviaLembreteVencimento   Boolean  @default(true) @map("envia_lembrete_vencimento")
+  enviaLembreteAtraso       Boolean  @default(true) @map("envia_lembrete_atraso")
+  diasPrimeiroLembreteAtraso Int     @default(5) @map("dias_primeiro_lembrete_atraso")
+  diasSegundoLembreteAtraso Int      @default(15) @map("dias_segundo_lembrete_atraso")
+  criadoEm                  DateTime @default(now()) @map("criado_em")
+  atualizadoEm              DateTime @updatedAt @map("atualizado_em")
+
+  categoriaPlano            CategoriaPlano @relation(fields: [categoriaPlanoId], references: [id], onDelete: Cascade)
+
+  @@map("configuracao_plano")
+}
+
+model RegraJurosMulta {
+  id                  String   @id @default(uuid())
+  categoriaPlanoId    String   @map("categoria_plano_id")
+  diasAtrasoMin       Int      @map("dias_atraso_min")
+  diasAtrasoMax       Int?     @map("dias_atraso_max")
+  percentualMulta     Decimal  @db.Decimal(5, 2) @map("percentual_multa")
+  percentualJurosMensal Decimal @db.Decimal(5, 2) @map("percentual_juros_mensal")
+  criadoEm            DateTime @default(now()) @map("criado_em")
+  atualizadoEm        DateTime @updatedAt @map("atualizado_em")
+
+  categoriaPlano      CategoriaPlano @relation(fields: [categoriaPlanoId], references: [id], onDelete: Cascade)
+
+  @@map("regra_juros_multa")
+}
+
+// ============================================================
+// MODELS - RELATÓRIOS
+// ============================================================
+
+model RelatorioGerado {
+  id              String   @id @default(uuid())
+  tipo            TipoRelatorio
+  filtros         Json
+  formato         FormatoRelatorio
+  arquivoUrl      String?  @map("arquivo_url")
+  status          StatusRelatorio @default(SOLICITADO)
+  solicitadoPorId String   @map("solicitado_por_id")
+  solicitadoEm    DateTime @default(now()) @map("solicitado_em")
+  concluidoEm     DateTime? @map("concluido_em")
+  erro            String?  @db.Text
+
+  solicitadoPor   Usuario @relation("RelatorioSolicitadoPor", fields: [solicitadoPorId], references: [id], onDelete: Restrict)
+
+  @@index([tipo])
+  @@index([status])
+  @@index([solicitadoEm])
+  @@map("relatorio_gerado")
+}
+
+// ============================================================
+// MODELS - LGPD
+// ============================================================
+
+model ConsentimentoLGPD {
+  id                String   @id @default(uuid())
+  socioId           String   @map("socio_id")
+  finalidade        String
+  concedido         Boolean
+  versaoPolitica    String   @map("versao_politica")
+  ip                String?
+  userAgent         String?  @map("user_agent")
+  concedidoEm       DateTime @default(now()) @map("concedido_em")
+  revogadoEm        DateTime? @map("revogado_em")
+
+  socio             Socio @relation(fields: [socioId], references: [id], onDelete: Cascade)
+
+  @@index([socioId])
+  @@map("consentimento_lgpd")
+}
+
+model SolicitacaoLGPD {
+  id                String   @id @default(uuid())
+  socioId           String   @map("socio_id")
+  tipo              SolicitacaoLGPDTipo
+  status            SolicitacaoLGPDStatus @default(SOLICITADA)
+  justificativa     String?  @db.Text
+  dadosIncluidos    Json?    @map("dados_incluidos")
+  arquivoUrl        String?  @map("arquivo_url")
+  processadoPorId   String?  @map("processado_por_id")
+  solicitadoEm      DateTime @default(now()) @map("solicitado_em")
+  processadoEm      DateTime? @map("processado_em")
+  concluidoEm       DateTime? @map("concluido_em")
+
+  socio             Socio @relation(fields: [socioId], references: [id], onDelete: Cascade)
+  processadoPor     Usuario? @relation("SolicitacaoLGPDProcessadoPor", fields: [processadoPorId], references: [id], onDelete: SetNull)
+
+  @@index([socioId])
+  @@index([status])
+  @@map("solicitacao_lgpd")
+}

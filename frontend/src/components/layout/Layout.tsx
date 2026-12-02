@@ -7,15 +7,6 @@ import { useTranslation } from 'react-i18next';
 
 const navigation = [
   { name: 'nav.dashboard', href: '/dashboard', icon: 'LayoutDashboard', permissions: [] },
-  { name: 'nav.associates', href: '/associates', icon: 'Users', permissions: ['socio:read'] },
-  { name: 'nav.plans', href: '/plans', icon: 'CreditCard', permissions: ['plano:read'] },
-  { name: 'nav.billings', href: '/billings', icon: 'FileText', permissions: ['cobranca:read'] },
-  { name: 'nav.payments', href: '/payments', icon: 'DollarSign', permissions: ['pagamento:read'] },
-  { name: 'nav.reports', href: '/reports', icon: 'BarChart3', permissions: ['relatorio:read'] },
-  { name: 'nav.users', href: '/users', icon: 'UserCog', permissions: ['usuario:read'] },
-  { name: 'nav.settings', href: '/settings', icon: 'Settings', permissions: ['configuracao:read'] },
-  { name: 'nav.audit', href: '/audit', icon: 'Activity', permissions: ['auditoria:read'] },
-  { name: 'nav.lgpd', href: '/lgpd', icon: 'Shield', permissions: ['lgpd:read'] },
 ];
 
 export function Layout() {
