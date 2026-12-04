@@ -1,0 +1,68 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  NODE_VERSION: '20'
+
+jobs:
+  lint:
+    name: Lint & Type Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      - working-directory: ./backend
+        run: npm ci
+      - working-directory: ./frontend
+        run: npm ci
+      - working-directory: ./backend
+        run: npm run lint
+      - working-directory: ./frontend
+        run: npm run lint
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: arfpme_test
+          POSTGRES_USER: arfpme
+          POSTGRES_PASSWORD: arfpme123
+        ports:
+          - 5432:5432
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      - working-directory: ./backend
+        run: npm ci
+      - working-directory: ./backend
+        run: npx prisma generate
+      - working-directory: ./backend
+        run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://arfpme:arfpme123@localhost:5432/arfpme_test?schema=public
+      - working-directory: ./backend
+        run: npm run test
+        env:
+          DATABASE_URL: postgresql://arfpme:arfpme123@localhost:5432/arfpme_test?schema=public
+          REDIS_URL: redis://localhost:6379
+          JWT_SECRET: test-jwt-secret-32-characters-minimum-length
+          JWT_REFRESH_SECRET: test-refresh-secret-32-characters-minimum
+          NODE_ENV: test
