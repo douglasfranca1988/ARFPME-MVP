@@ -2,13 +2,6 @@
   "$schema": "https://json.schemastore.org/nest-cli",
   "collection": "@nestjs/schematics",
   "sourceRoot": "src",
-  "compilerOptions": {
-    "deleteOutDir": true,
-    "transpileOnly": true,
-    "plugins": ["@nestjs/swagger"]
-  },
-  "generateOptions": {
-    "spec": true,
-    "flat": false
-  }
+  "compilerOptions": { "deleteOutDir": true, "transpileOnly": true, "plugins": ["@nestjs/swagger"] },
+  "generateOptions": { "spec": true, "flat": false }
 }

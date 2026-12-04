@@ -8,28 +8,19 @@ import { useAuthStore } from '@/store/authStore';
 
 function AppRoutes() {
   const { isAuthenticated } = useAuthStore();
-
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-
       <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={<DashboardPage />} />
-        {/* Módulos adicionados nas próximas iterações */}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
-
       <Route path="*" element={<Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />} />
     </Routes>
   );
 }
 
 export default function App() {
-  return (
-    <>
-      <AppRoutes />
-      <Toaster />
-    </>
-  );
+  return <><AppRoutes /><Toaster /></>;
 }
