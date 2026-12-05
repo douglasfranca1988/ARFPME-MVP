@@ -1,7 +1,7 @@
 # ARFPME - Sistema de Gestão de Associados (MVP Fase 1)
 
 Associação Recreativa dos Familiares dos Policiais Militares de Ecoporanga-ES
-CNPJ: 02.184.559/0001-44
+
 
 ## Funcionalidades (Fase 1)
 
