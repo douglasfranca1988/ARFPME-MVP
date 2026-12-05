@@ -57,32 +57,25 @@ npm install --silent
 echo "   ✅ Frontend dependências instaladas"
 
 # ============================================================
-# PASSO 7: Detectar URL da porta 3000 (Codespace)
+# PASSO 7: Detectar URLs do Codespace
 # ============================================================
 echo ""
 echo "🌐 Passo 7: Detectando URLs do Codespace..."
 
-# Aguardar o backend estar disponível para pegar a URL
-sleep 3
+CODESPACE_NAME=$(echo "${CODESPACE_NAME}" | tr '[:upper:]' '[:lower:]')
+GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN="${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
 
-# Tentar obter a URL via endpoint de health do próprio localhost
-API_URL="http://localhost:3000/api/v1"
+# URL do backend (porta 3000)
+BACKEND_URL="https://${CODESPACE_NAME}-3000.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}"
+# URL do frontend (porta 5173)
+FRONTEND_URL="https://${CODESPACE_NAME}-5173.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}"
 
-# Se estiver no Codespace, tentar descobrir a URL pública
-if [ -n "$CODESPACE_NAME" ]; then
-  CODESPACE_NAME_FULL=$(echo "$CODESPACE_NAME" | tr '[:upper:]' '[:lower:]')
-  # Tentar descobrir via gh (GitHub CLI) se disponível
-  if command -v gh &> /dev/null; then
-    CODESPACE_URL=$(gh codespace list --json name,url -q ".[] | select(.name==\"$CODESPACE_NAME\") | .url" 2>/dev/null || true)
-    if [ -n "$CODESPACE_URL" ]; then
-      API_URL="https://${CODESPACE_NAME}-3000.${CODESPACE_URL#https://}/api/v1"
-    fi
-  fi
-fi
+echo "   Backend URL:  $BACKEND_URL"
+echo "   Frontend URL: $FRONTEND_URL"
 
-# Criar .env.local do frontend
-echo "VITE_API_URL=$API_URL" > /workspaces/ARFPME-MVP/frontend/.env.local
-echo "   ✅ VITE_API_URL=$API_URL"
+# Criar .env.local do frontend com a URL correta do BACKEND (porta 3000)
+echo "VITE_API_URL=${BACKEND_URL}/api/v1" > /workspaces/ARFPME-MVP/frontend/.env.local
+echo "   ✅ VITE_API_URL configurado para o backend (porta 3000)"
 
 # ============================================================
 # PASSO 8: Iniciar Backend em background
@@ -144,9 +137,9 @@ echo "╚═══════════════════════�
 echo ""
 echo "🌐 ACESSO AO SISTEMA:"
 echo ""
-echo "   Frontend:  http://localhost:5173"
-echo "   Backend:   http://localhost:3000/api/v1"
-echo "   Swagger:   http://localhost:3000/api/v1/docs"
+echo "   Frontend:  $FRONTEND_URL"
+echo "   Backend:   $BACKEND_URL/api/v1"
+echo "   Swagger:   $BACKEND_URL/api/v1/docs"
 echo ""
 echo "🔐 CREDENCIAIS DE LOGIN:"
 echo "   E-mail:    admin@arfpme.org.br"
