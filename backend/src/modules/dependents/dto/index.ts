@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsOptional, IsEnum, IsDateString, MinLength, MaxLength, Matches } from 'class-validator';
-import { DependentFilterDto } from '../../common/dto/filter.dto';
+import { DependentFilterDto } from '../../../common/dto/filter.dto';
 
 export class CreateDependentDto {
   @ApiProperty({ example: 'Maria Silva Santos' })
@@ -64,4 +64,4 @@ export class UpdateDependentDto {
   status?: string;
 }
 
-export { DependentFilterDto } from '../../common/dto/filter.dto';
+export { DependentFilterDto } from '../../../common/dto/filter.dto';

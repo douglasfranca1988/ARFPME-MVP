@@ -6,6 +6,10 @@ import { X } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
 const ToastProvider = ToastPrimitives.Provider;
+export type ToastProps = React.ComponentPropsWithoutRef<typeof ToastPrimitives.Root> & {
+  variant?: 'default' | 'destructive' | 'success';
+};
+export type ToastActionElement = React.ReactElement;
 
 const ToastViewport = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Viewport>,
@@ -24,9 +28,7 @@ ToastViewport.displayName = ToastPrimitives.Viewport.displayName;
 
 const Toast = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Root>,
-  React.ComponentPropsWithoutRef<typeof ToastPrimitives.Root> & {
-    variant?: 'default' | 'destructive' | 'success';
-  }
+  ToastProps
 >(({ className, variant = 'default', ...props }, ref) => {
   return (
     <ToastPrimitives.Root

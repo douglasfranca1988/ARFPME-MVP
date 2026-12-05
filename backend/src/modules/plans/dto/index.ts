@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, IsNumber, IsBoolean, IsUUID, ValidateNested, IsArray, Min, Max } from 'class-validator';
+import { IsString, IsOptional, IsNumber, IsBoolean, IsUUID, ValidateNested, IsArray, Min, Max, MinLength, MaxLength } from 'class-validator';
 import { Type } from 'class-transformer';
-import { PlanFilterDto } from '../../common/dto/filter.dto';
+import { PlanFilterDto } from '../../../common/dto/filter.dto';
 
 export class CreateDependentRuleDto {
   @ApiProperty({ enum: ['CONJUGE', 'FILHO', 'ENTEADO', 'PAI', 'MAE', 'OUTRO'] })
@@ -143,4 +143,4 @@ export class UpdatePlanDto {
   categoriaPaiId?: string;
 }
 
-export { PlanFilterDto } from '../../common/dto/filter.dto';
+export { PlanFilterDto } from '../../../common/dto/filter.dto';

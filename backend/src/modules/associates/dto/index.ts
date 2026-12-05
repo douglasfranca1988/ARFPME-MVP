@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsOptional, IsEnum, IsDateString, IsEmail, IsBoolean, ValidateNested, IsArray, MinLength, MaxLength, Matches } from 'class-validator';
 import { Type } from 'class-transformer';
-import { AssociateFilterDto } from '../../common/dto/filter.dto';
+import { SocioFilterDto as AssociateFilterDto } from '../../../common/dto/filter.dto';
 
 export class EnderecoDto {
   @ApiProperty({ example: '29980-000' })
@@ -284,4 +284,4 @@ export class UpdateDescontoFolhaDto {
   motivo?: string;
 }
 
-export { AssociateFilterDto } from '../../common/dto/filter.dto';
+export { SocioFilterDto as AssociateFilterDto } from '../../../common/dto/filter.dto';

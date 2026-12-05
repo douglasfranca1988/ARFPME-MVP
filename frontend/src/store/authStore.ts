@@ -39,7 +39,12 @@ export const useAuthStore = create<AuthState>()(
       login: async (email, password, twoFactorCode) => {
         set({ isLoading: true });
         try {
-          const response = await api.post('/auth/login', { email, password, twoFactorCode });
+          const payload = {
+            email,
+            password,
+            ...(twoFactorCode?.trim() ? { twoFactorCode: twoFactorCode.trim() } : {}),
+          };
+          const response = await api.post('/auth/login', payload);
           const { user, accessToken, refreshToken } = response.data;
           api.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`;
           set({

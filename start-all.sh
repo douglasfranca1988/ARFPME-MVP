@@ -7,6 +7,20 @@ echo "╚═══════════════════════�
 
 cd /workspaces/ARFPME-MVP
 
+if [[ ! -f .env ]]; then
+  echo "Erro: arquivo .env não encontrado. Copie .env.example para .env e configure DATABASE_URL."
+  exit 1
+fi
+
+set -a
+source .env
+set +a
+
+if [[ -z "${DATABASE_URL:-}" ]]; then
+  echo "Erro: DATABASE_URL não está definida no arquivo .env."
+  exit 1
+fi
+
 # ============================================================
 # PASSO 1: Atualizar código
 # ============================================================
@@ -31,12 +45,20 @@ echo "🔧 Passo 3: Gerando Prisma Client..."
 npx prisma generate
 echo "   ✅ Prisma Client gerado"
 
+cd /workspaces/ARFPME-MVP
+docker compose up -d --wait postgres redis
+cd /workspaces/ARFPME-MVP/backend
+
 # ============================================================
 # PASSO 4: Rodar migrations
 # ============================================================
 echo ""
 echo "🗄️ Passo 4: Executando migrations do banco..."
-npx prisma migrate deploy
+if [[ -d prisma/migrations ]] && find prisma/migrations -mindepth 2 -maxdepth 2 -name migration.sql -print -quit | grep -q .; then
+  npx prisma migrate deploy
+else
+  npx prisma db push
+fi
 echo "   ✅ Migrations executadas"
 
 # ============================================================
@@ -62,20 +84,37 @@ echo "   ✅ Frontend dependências instaladas"
 echo ""
 echo "🌐 Passo 7: Detectando URLs do Codespace..."
 
-CODESPACE_NAME=$(echo "${CODESPACE_NAME}" | tr '[:upper:]' '[:lower:]')
+CODESPACE_NAME=$(printf '%s' "${CODESPACE_NAME:-}" | tr '[:upper:]' '[:lower:]')
 GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN="${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
 
-# URL do backend (porta 3000)
-BACKEND_URL="https://${CODESPACE_NAME}-3000.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}"
-# URL do frontend (porta 5173)
-FRONTEND_URL="https://${CODESPACE_NAME}-5173.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}"
+find_free_port() {
+  local candidate="$1"
+  while lsof -nP -iTCP:"$candidate" -sTCP:LISTEN >/dev/null 2>&1; do
+    candidate=$((candidate + 1))
+  done
+  printf '%s\n' "$candidate"
+}
+
+BACKEND_PORT=$(find_free_port "${BACKEND_PORT:-3000}")
+FRONTEND_PORT=$(find_free_port "${FRONTEND_PORT:-5173}")
+LOCAL_FRONTEND_URL="http://localhost:${FRONTEND_PORT}"
+
+if [[ -n "$CODESPACE_NAME" ]]; then
+  BACKEND_URL="https://${CODESPACE_NAME}-${BACKEND_PORT}.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}"
+  FRONTEND_URL="https://${CODESPACE_NAME}-${FRONTEND_PORT}.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}"
+  CORS_FRONTEND_URL="${FRONTEND_URL},${LOCAL_FRONTEND_URL}"
+else
+  BACKEND_URL="http://localhost:${BACKEND_PORT}"
+  FRONTEND_URL="$LOCAL_FRONTEND_URL"
+  CORS_FRONTEND_URL="$FRONTEND_URL"
+fi
 
 echo "   Backend URL:  $BACKEND_URL"
 echo "   Frontend URL: $FRONTEND_URL"
 
-# Criar .env.local do frontend com a URL correta do BACKEND (porta 3000)
-echo "VITE_API_URL=${BACKEND_URL}/api/v1" > /workspaces/ARFPME-MVP/frontend/.env.local
-echo "   ✅ VITE_API_URL configurado para o backend (porta 3000)"
+# Usar o proxy local do Vite para evitar CORS entre as portas encaminhadas.
+printf 'VITE_API_URL=/api/v1\n' > /workspaces/ARFPME-MVP/frontend/.env.local
+echo "   ✅ VITE_API_URL configurado pelo proxy local"
 
 # ============================================================
 # PASSO 8: Iniciar Backend em background
@@ -83,14 +122,14 @@ echo "   ✅ VITE_API_URL configurado para o backend (porta 3000)"
 echo ""
 echo "🚀 Passo 8: Iniciando Backend na porta 3000..."
 cd /workspaces/ARFPME-MVP/backend
-nohup npm run start:dev > /tmp/arfpme-backend.log 2>&1 &
+nohup env PORT="$BACKEND_PORT" FRONTEND_URL="$CORS_FRONTEND_URL" npm run start:dev > /tmp/arfpme-backend.log 2>&1 &
 BACKEND_PID=$!
 echo "   PID do Backend: $BACKEND_PID"
 
 # Aguardar backend ficar pronto
 echo "   Aguardando backend ficar pronto..."
 for i in {1..30}; do
-  if curl -s http://localhost:3000/health > /dev/null 2>&1; then
+  if curl -fsS "http://localhost:${BACKEND_PORT}/api/v1/docs" > /dev/null 2>&1; then
     echo "   ✅ Backend está rodando na porta 3000"
     break
   fi
@@ -98,7 +137,7 @@ for i in {1..30}; do
   sleep 2
 done
 
-if ! curl -s http://localhost:3000/health > /dev/null 2>&1; then
+if ! curl -fsS "http://localhost:${BACKEND_PORT}/api/v1/docs" > /dev/null 2>&1; then
   echo "   ⚠️  Backend ainda não respondeu. Verifique os logs: cat /tmp/arfpme-backend.log"
 fi
 
@@ -108,14 +147,14 @@ fi
 echo ""
 echo "🚀 Passo 9: Iniciando Frontend na porta 5173..."
 cd /workspaces/ARFPME-MVP/frontend
-nohup npm run dev -- --host 0.0.0.0 > /tmp/arfpme-frontend.log 2>&1 &
+nohup env API_PROXY_TARGET="http://localhost:${BACKEND_PORT}" npm run dev -- --host 0.0.0.0 --port "$FRONTEND_PORT" --strictPort > /tmp/arfpme-frontend.log 2>&1 &
 FRONTEND_PID=$!
 echo "   PID do Frontend: $FRONTEND_PID"
 
 # Aguardar frontend ficar pronto
 echo "   Aguardando frontend ficar pronto..."
 for i in {1..30}; do
-  if curl -s http://localhost:5173 > /dev/null 2>&1; then
+  if curl -fsS "http://localhost:${FRONTEND_PORT}" > /dev/null 2>&1; then
     echo "   ✅ Frontend está rodando na porta 5173"
     break
   fi
@@ -123,7 +162,7 @@ for i in {1..30}; do
   sleep 2
 done
 
-if ! curl -s http://localhost:5173 > /dev/null 2>&1; then
+if ! curl -fsS "http://localhost:${FRONTEND_PORT}" > /dev/null 2>&1; then
   echo "   ⚠️  Frontend ainda não respondeu. Verifique os logs: cat /tmp/arfpme-frontend.log"
 fi
 

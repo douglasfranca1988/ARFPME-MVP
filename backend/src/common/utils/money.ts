@@ -23,6 +23,10 @@ export class Money {
     return new Money(0);
   }
 
+  static fromCents(cents: number): Money {
+    return new Money(cents / 100);
+  }
+
   get cents(): number {
     return this._cents;
   }
@@ -62,6 +66,10 @@ export class Money {
   }
 
   toJSON(): number {
+    return this.reais;
+  }
+
+  toPrisma(): number {
     return this.reais;
   }
 

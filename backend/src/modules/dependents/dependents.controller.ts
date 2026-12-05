@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, UseInterceptors, UploadedFile } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { StatusDependente } from '@prisma/client';
 
 import { DependentsService } from './dependents.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -70,7 +71,7 @@ export class DependentsController {
   @ApiOperation({ summary: 'Alterar status do dependente' })
   async updateStatus(
     @Param('id') id: string,
-    @Body('status') status: string,
+    @Body('status') status: StatusDependente,
     @Body('motivo') motivo: string,
     @CurrentUser('sub') userId: string,
   ) {
