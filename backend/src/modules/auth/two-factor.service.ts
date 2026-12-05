@@ -35,7 +35,7 @@ export class TwoFactorService {
     const qrCodeUrl = await QRCode.toDataURL(otpauth);
 
     const backupCodes = Array.from({ length: 10 }, () =>
-      crypto.randomBytes(4).toString('hex').toUpperCase(),
+      randomBytes(4).toString('hex').toUpperCase(),
     );
 
     await this.prisma.totpSecret.upsert({

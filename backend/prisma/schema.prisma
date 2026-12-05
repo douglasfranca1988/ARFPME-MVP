@@ -162,6 +162,70 @@ enum StatusEnvio {
   CANCELADO
 }
 
+enum AuditoriaAcao {
+  CREATE
+  UPDATE
+  DELETE
+  SOFT_DELETE
+  RESTORE
+  LOGIN
+  LOGOUT
+  PASSWORD_CHANGE
+  EXPORT
+  IMPORT
+  MANUAL_BAIXA
+  STATUS_CHANGE
+  DESCONTO_FOLHA_CHANGE
+}
+
+// ============================================================
+// MODELS - SEGURANÇA E USUÁRIOS
+// ============================================================
+
+model Usuario {
+  id                String   @id @default(uuid())
+  email             String   @unique @db.Citext
+  senhaHash         String   @map("senha_hash")
+  nome              String
+  telefone          String?
+  ativo             Boolean  @default(true)
+  doisFatoresAtivo  Boolean  @default(false) @map("dois_fatores_ativo")
+  ultimoLogin       DateTime? @map("ultimo_login")
+  criadoEm          DateTime @default(now()) @map("criado_em")
+  atualizadoEm      DateTime @updatedAt @map("atualizado_em")
+  criadoPorId       String?  @map("criado_por_id")
+  atualizadoPorId   String?  @map("atualizado_por_id")
+  deletadoEm        DateTime? @map("deletado_em")
+
+  perfis            UsuarioPerfil[]
+  sessoes           Sessao[]
+  recuperacoes      RecuperacaoSenha[]
+  totpSecret        TotpSecret?
+  logsAuditoria     LogAuditoria[] @relation("UsuarioLogs")
+  sociosCriados     Socio[] @relation("SocioCriadoPor")
+  sociosAtualizados Socio[] @relation("SocioAtualizadoPor")
+  dependentesCriados Dependente[] @relation("DependenteCriadoPor")
+  dependentesAtualizados Dependente[] @relation("DependenteAtualizadoPor")
+  cobrancasCriadas  Cobranca[] @relation("CobrancaCriadoPor")
+  cobrancasAtualizadas Cobranca[] @relation("CobrancaAtualizadoPor")
+  pagamentosRegistrados Pagamento[] @relation("PagamentoRegistradoPor")
+  pagamentosConfirmados Pagamento[] @relation("PagamentoConfirmadoPor")
+  autorizacoesCriadas AutorizacaoDescontoFolha[] @relation("AutorizacaoCriadoPor")
+  autorizacoesAtualizadas AutorizacaoDescontoFolha[] @relation("AutorizacaoAtualizadoPor")
+  historicosStatusSocio HistoricoStatusSocio[] @relation("HistoricoStatusAlteradoPor")
+  historicosDescontoFolha HistoricoDescontoFolha[] @relation("HistoricoDescontoAlteradoPor")
+  configuracoesAlteradas Configuracao[] @relation("ConfiguracaoAlteradoPor")
+  relatoriosSolicitados RelatorioGerado[] @relation("RelatorioSolicitadoPor")
+  solicitacoesLgpdProcessadas SolicitacaoLGPD[] @relation("SolicitacaoLGPDProcessadoPor")
+  competenciasGeradas Competencia[] @relation("CompetenciaGeradoPor")
+
+  perfisAtribuidosPorMim UsuarioPerfil[] @relation("UsuarioPerfilAtribuidoPor")
+  historicosStatusDependenteAlterados HistoricoStatusDependente[] @relation("HistoricoStatusDependenteAlteradoPor")
+  webhooksReprocessadosPorMim WebhookReprocessamento[] @relation("WebhookReprocessadoPor")
+
+  @@map("usuario")
+}
+
 // ============================================================
 // MODELS - ENDEREÇO E VÍNCULO PM
 // ============================================================
@@ -759,51 +823,6 @@ model SolicitacaoLGPD {
   @@index([socioId])
   @@index([status])
   @@map("solicitacao_lgpd")
-}
-
-model Usuario {
-  id                String   @id @default(uuid())
-  email             String   @unique @db.Citext
-  senhaHash         String   @map("senha_hash")
-  nome              String
-  telefone          String?
-  ativo             Boolean  @default(true)
-  doisFatoresAtivo  Boolean  @default(false) @map("dois_fatores_ativo")
-  ultimoLogin       DateTime? @map("ultimo_login")
-  criadoEm          DateTime @default(now()) @map("criado_em")
-  atualizadoEm      DateTime @updatedAt @map("atualizado_em")
-  criadoPorId       String?  @map("criado_por_id")
-  atualizadoPorId   String?  @map("atualizado_por_id")
-  deletadoEm        DateTime? @map("deletado_em")
-
-  perfis            UsuarioPerfil[]
-  sessoes           Sessao[]
-  recuperacoes      RecuperacaoSenha[]
-  totpSecret        TotpSecret?
-  logsAuditoria     LogAuditoria[] @relation("UsuarioLogs")
-  sociosCriados     Socio[] @relation("SocioCriadoPor")
-  sociosAtualizados Socio[] @relation("SocioAtualizadoPor")
-  dependentesCriados Dependente[] @relation("DependenteCriadoPor")
-  dependentesAtualizados Dependente[] @relation("DependenteAtualizadoPor")
-  cobrancasCriadas  Cobranca[] @relation("CobrancaCriadoPor")
-  cobrancasAtualizadas Cobranca[] @relation("CobrancaAtualizadoPor")
-  pagamentosRegistrados Pagamento[] @relation("PagamentoRegistradoPor")
-  pagamentosConfirmados Pagamento[] @relation("PagamentoConfirmadoPor")
-  autorizacoesCriadas AutorizacaoDescontoFolha[] @relation("AutorizacaoCriadoPor")
-  autorizacoesAtualizadas AutorizacaoDescontoFolha[] @relation("AutorizacaoAtualizadoPor")
-  historicosStatusSocio HistoricoStatusSocio[] @relation("HistoricoStatusAlteradoPor")
-  historicosDescontoFolha HistoricoDescontoFolha[] @relation("HistoricoDescontoAlteradoPor")
-  configuracoesAlteradas Configuracao[] @relation("ConfiguracaoAlteradoPor")
-  relatoriosSolicitados RelatorioGerado[] @relation("RelatorioSolicitadoPor")
-  solicitacoesLgpdProcessadas SolicitacaoLGPD[] @relation("SolicitacaoLGPDProcessadoPor")
-  competenciasGeradas Competencia[] @relation("CompetenciaGeradoPor")
-
-  // Opposite relation fields
-  perfisAtribuidosPorMim UsuarioPerfil[] @relation("UsuarioPerfilAtribuidoPor")
-  historicosStatusDependenteAlterados HistoricoStatusDependente[] @relation("HistoricoStatusDependenteAlteradoPor")
-  webhooksReprocessadosPorMim WebhookReprocessamento[] @relation("WebhookReprocessadoPor")
-
-  @@map("usuario")
 }
 
 model Perfil {

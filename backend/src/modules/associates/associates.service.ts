@@ -4,7 +4,6 @@ import { StorageService } from '../../shared/storage/storage.service';
 import { QueueService } from '../../shared/queue/queue.service';
 import { PaginationParams, paginate } from '../../common/pipes/pagination.pipe';
 import { formatCPF, isValidCPF, calculateAge } from '../../common/utils/validators';
-import { Money } from '../../common/utils/money';
 
 @Injectable()
 export class AssociatesService {
@@ -360,16 +359,7 @@ export class AssociatesService {
       include: this.getIncludeOptions(),
     });
 
-    await this.prisma.logAuditoria.create({
-      data: {
-        usuarioId: updatedById,
-        entidade: 'socio',
-        entidadeId: id,
-        acao: 'UPDATE',
-        dadosAnteriores: { fotoUrl: socio.fotoUrl },
-        dadosNovos: { fotoUrl: upload.url },
-      },
-    });
+    await this.logAudit(updatedById, 'UPDATE', 'socio', id, { fotoUrl: socio.fotoUrl }, { fotoUrl: upload.url });
 
     return this.formatResponse(updated);
   }

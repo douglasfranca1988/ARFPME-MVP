@@ -36,16 +36,17 @@ export class UsersService {
         ativo: true,
         criadoPorId: createdById,
       },
-      include: {
-        perfis: {
-          include: {
-            perfil: {
-              include: { permissoes: { include: { permissao: true } } },
-            },
-          },
-        },
-      },
     });
+
+    if (perfilIds?.length) {
+      await this.prisma.usuarioPerfil.createMany({
+        data: perfilIds.map((perfilId: string) => ({
+          usuarioId: user.id,
+          perfilId,
+          atribuidoPorId: createdById,
+        })),
+      });
+    }
 
     this.logger.log(`User created: ${user.email} by ${createdById}`);
 

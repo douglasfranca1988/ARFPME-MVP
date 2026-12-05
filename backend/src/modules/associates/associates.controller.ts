@@ -9,8 +9,6 @@ import { RequirePermissions } from '../../common/decorators/permissions.decorato
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { PaginationPipe, PaginationParams } from '../../common/pipes/pagination.pipe';
 
-import { CreateAssociateDto, UpdateAssociateDto, AssociateFilterDto, UpdateStatusDto, UpdateDescontoFolhaDto } from './dto';
-
 @ApiTags('Associates')
 @Controller('associates')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -21,7 +19,7 @@ export class AssociatesController {
   @Post()
   @RequirePermissions('socio:create')
   @ApiOperation({ summary: 'Cadastrar novo sócio' })
-  async create(@Body() createDto: CreateAssociateDto, @CurrentUser('sub') userId: string) {
+  async create(@Body() createDto: any, @CurrentUser('sub') userId: string) {
     return this.associatesService.create(createDto, userId);
   }
 
@@ -29,7 +27,7 @@ export class AssociatesController {
   @RequirePermissions('socio:read')
   @ApiOperation({ summary: 'Listar sócios com filtros e paginação' })
   async findAll(
-    @Query() filter: AssociateFilterDto,
+    @Query() filter: any,
     @Query(new PaginationPipe()) pagination: PaginationParams,
   ) {
     return this.associatesService.findAll(filter, pagination);
@@ -54,7 +52,7 @@ export class AssociatesController {
   @ApiOperation({ summary: 'Atualizar sócio' })
   async update(
     @Param('id') id: string,
-    @Body() updateDto: UpdateAssociateDto,
+    @Body() updateDto: any,
     @CurrentUser('sub') userId: string,
   ) {
     return this.associatesService.update(id, updateDto, userId);
@@ -65,7 +63,7 @@ export class AssociatesController {
   @ApiOperation({ summary: 'Alterar status do sócio' })
   async updateStatus(
     @Param('id') id: string,
-    @Body() statusDto: UpdateStatusDto,
+    @Body() statusDto: any,
     @CurrentUser('sub') userId: string,
   ) {
     return this.associatesService.updateStatus(id, statusDto, userId);
@@ -76,7 +74,7 @@ export class AssociatesController {
   @ApiOperation({ summary: 'Atualizar autorização de desconto em folha' })
   async updateDescontoFolha(
     @Param('id') id: string,
-    @Body() dto: UpdateDescontoFolhaDto,
+    @Body() dto: any,
     @CurrentUser('sub') userId: string,
   ) {
     return this.associatesService.updateDescontoFolha(id, dto, userId);
