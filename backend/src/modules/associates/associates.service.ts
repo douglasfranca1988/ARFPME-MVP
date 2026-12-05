@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, ConflictException, BadRequestException, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import { StorageService } from '../../shared/storage/storage.service';
 import { QueueService } from '../../shared/queue/queue.service';
@@ -29,7 +30,7 @@ export class AssociatesService {
     }
 
     if (createDto.email) {
-      const existingEmail = await this.prisma.socio.findUnique({
+      const existingEmail = await this.prisma.socio.findFirst({
         where: { email: createDto.email.toLowerCase() },
       });
       if (existingEmail) {
@@ -157,7 +158,13 @@ export class AssociatesService {
   }
 
   async update(id: string, updateDto: any, updatedById: string) {
-    const socio = await this.findById(id);
+    const socio = await this.prisma.socio.findUnique({
+      where: { id },
+      include: this.getIncludeOptions(),
+    });
+    if (!socio || !socio.ativo) {
+      throw new NotFoundException('Sócio não encontrado');
+    }
 
     if (updateDto.cpf && updateDto.cpf !== socio.cpf) {
       const cleanCpf = updateDto.cpf.replace(/\D/g, '');
@@ -513,7 +520,7 @@ export class AssociatesService {
     };
   }
 
-  private getIncludeOptions() {
+  private getIncludeOptions(): Prisma.SocioInclude {
     return {
       endereco: true,
       vinculoPm: true,

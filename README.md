@@ -8,11 +8,13 @@ CNPJ: 02.184.559/0001-44
 - **Sócios:** Cadastro completo com CPF validado, vínculo PM, desconto em folha, histórico de status
 - **Dependentes:** Vinculados ao sócio, limite de idade configurável com alertas
 - **Planos:** Categorias com valor mensal, regras de dependente, reajuste
-- **Cobranças:** Geração automática mensal, boleto, PIX, desconto em folha, segunda via
-- **Pagamentos:** Baixa manual, webhook automático, estorno, comprovante
-- **Relatórios:** Sócios por forma de cobrança, repasse folha, inadimplência, recebimentos, dashboard
+- **Cobranças:** Geração idempotente por competência, consulta, cancelamento e cálculo por dependentes
+- **Pagamentos:** Registro manual, pagamentos parciais e atualização do saldo da cobrança
+- **Relatórios:** Dashboard, cobranças por competência e recebimentos por forma de pagamento
 - **Usuários:** RBAC (Administrador, Financeiro, Secretaria, Consulta), 2FA, auditoria
-- **LGPD:** Consentimento, exportação e exclusão de dados
+- **LGPD:** Consentimentos, exportação de dados e acompanhamento de solicitações
+
+Integrações externas de boleto/PIX e exclusão física de dados não são simuladas; precisam de credenciais de gateway e validação das regras de retenção aplicáveis.
 
 ## Tecnologias
 
@@ -23,27 +25,21 @@ CNPJ: 02.184.559/0001-44
 ## Instalação Rápida
 
 ```bash
-# 1. Copie variáveis de ambiente
+# Prepare o ambiente
 cp .env.example .env
+bash start-all.sh
 
-# 2. Suba os containers (Docker)
-docker-compose -f docker-compose.yml -f docker-compose.override.yml up -d
-
-# 3. Execute migrations e seed
-docker-compose exec backend npm run prisma:migrate
-docker-compose exec backend npm run prisma:seed
-
-# 4. Acesse a aplicação
-# Frontend: http://localhost:5173
-# API Docs: http://localhost:3000/api/v1/docs
+# Alternativa: stack completa em Docker
+docker compose up --build -d
 ```
+
+O inicializador imprime os endereços disponíveis e escolhe portas livres. Como ainda não há migrations versionadas, o ambiente de desenvolvimento usa `prisma db push` antes do seed.
 
 ### Ou via Codespace (GitHub)
 
 1. Abra o Codespace no navegador
-2. No terminal: `bash ESTABILIZAR.sh`
-3. Terminal 1: `cd backend && npm run start:dev`
-4. Terminal 2: `cd frontend && npm run dev -- --host 0.0.0.0`
+2. No terminal, execute `cp .env.example .env` e `bash start-all.sh`
+3. Use as URLs impressas pelo inicializador; os serviços também gravam logs em `/tmp/arfpme-backend.log` e `/tmp/arfpme-frontend.log`.
 
 ## Credenciais Iniciais
 
@@ -61,4 +57,5 @@ ARFPME-MVP/
 ├── scripts/           # Backup, restore, init-db
 ├── docker-compose.yml # Orquestração
 ├── .env.example       # Variáveis de ambiente
-└── ESTABILIZAR.sh     # Script de instalação rápida
+├── start-all.sh       # Inicialização completa local/Codespace
+└── ESTABILIZAR.sh     # Instalação de dependências e banco

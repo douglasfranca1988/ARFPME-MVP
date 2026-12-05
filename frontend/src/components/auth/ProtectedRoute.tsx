@@ -1,6 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
-import { useTranslation } from 'react-i18next';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -8,8 +7,8 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, requiredPermissions = [] }: ProtectedRouteProps) {
-  const { t } = useTranslation();
-  const { isAuthenticated, permissions } = useAuthStore();
+  const { isAuthenticated, user } = useAuthStore();
+  const permissions = user?.permissions ?? [];
   const location = useLocation();
 
   if (!isAuthenticated) {

@@ -1,20 +1,27 @@
 import { Outlet, NavLink, useLocation } from 'react-router-dom';
 import { useState } from 'react';
-import { Menu, X, ChevronLeft, ChevronRight, User, LogOut, Settings, Bell } from 'lucide-react';
+import { Menu, X, ChevronLeft, ChevronRight, User, LogOut, Settings, Bell, Receipt, BarChart3, Users, Layers, ShieldCheck, UserCog } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { useAuthStore } from '@/store/authStore';
-import { useTranslation } from 'react-i18next';
 
 const navigation = [
-  { name: 'nav.dashboard', href: '/dashboard', icon: 'LayoutDashboard', permissions: [] },
+  { name: 'Painel', href: '/dashboard', icon: 'LayoutDashboard', permission: undefined },
+  { name: 'Sócios', href: '/associates', icon: 'Users', permission: 'socio:read' },
+  { name: 'Planos', href: '/plans', icon: 'Layers', permission: 'plano:read' },
+  { name: 'Cobranças', href: '/billing', icon: 'Receipt', permission: 'cobranca:read' },
+  { name: 'Relatórios', href: '/reports', icon: 'BarChart3', permission: 'relatorio:read' },
+  { name: 'LGPD', href: '/privacy', icon: 'ShieldCheck', permission: 'lgpd:read' },
+  { name: 'Usuários', href: '/users', icon: 'UserCog', permission: 'usuario:read' },
 ];
 
 export function Layout() {
-  const { t } = useTranslation();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, logout } = useAuthStore();
+  const visibleNavigation = navigation.filter(
+    (item) => !item.permission || user?.permissions.includes(item.permission),
+  );
 
   const handleLogout = () => {
     logout();
@@ -59,7 +66,7 @@ export function Layout() {
         </div>
 
         <nav className="flex-1 overflow-y-auto p-4 space-y-1" aria-label="Navegação principal">
-          {navigation.map((item) => {
+          {visibleNavigation.map((item) => {
             const isActive = location.pathname.startsWith(item.href);
             return (
               <NavLink
@@ -75,7 +82,7 @@ export function Layout() {
                 aria-current={isActive ? 'page' : undefined}
               >
                 <Icon name={item.icon} className="h-5 w-5 flex-shrink-0" />
-                {sidebarOpen && <span>{t(item.name)}</span>}
+                {sidebarOpen && <span>{item.name}</span>}
               </NavLink>
             );
           })}
@@ -91,6 +98,14 @@ export function Layout() {
               <p className="text-xs text-secondary-500 truncate">{user?.email}</p>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            className="mt-2 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-secondary-600 transition-colors hover:bg-secondary-100 hover:text-secondary-900"
+          >
+            <LogOut className="h-4 w-4" />
+            <span>Sair</span>
+          </button>
         </div>
       </aside>
 
@@ -102,11 +117,11 @@ export function Layout() {
       >
         <div className="flex h-full items-center justify-between px-4">
           <button
-            onClick={() => setMobileMenuOpen(true)}
+            onClick={() => setMobileMenuOpen((open) => !open)}
             className="lg:hidden p-2 rounded-lg text-secondary-500 hover:bg-secondary-100"
-            aria-label="Abrir menu"
+            aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
           >
-            <Menu className="h-6 w-6" />
+            {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
 
           <div className="flex-1 lg:hidden" />
@@ -125,7 +140,7 @@ export function Layout() {
                 <div className="h-8 w-8 rounded-full bg-primary-100 flex items-center justify-center">
                   <User className="h-5 w-5 text-primary-700" />
                 </div>
-                <span className="hidden sm:block text-sm font-medium text-secondary-700">{user?.nome}</p>
+                <span className="hidden sm:block text-sm font-medium text-secondary-700">{user?.nome}</span>
                 <ChevronRight className="h-4 w-4 text-secondary-400" />
               </button>
             </div>
@@ -151,6 +166,13 @@ function Icon({ name, className }: { name: string; className?: string }) {
   const icons: Record<string, React.ComponentType<{ className?: string }>> = {
     LayoutDashboard: () => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>,
   };
+
+  if (name === 'Receipt') return <Receipt className={className} />;
+  if (name === 'BarChart3') return <BarChart3 className={className} />;
+  if (name === 'Users') return <Users className={className} />;
+  if (name === 'Layers') return <Layers className={className} />;
+  if (name === 'ShieldCheck') return <ShieldCheck className={className} />;
+  if (name === 'UserCog') return <UserCog className={className} />;
 
   const IconComponent = icons[name] || (() => <svg className={className} />);
   return <IconComponent className={className} />;

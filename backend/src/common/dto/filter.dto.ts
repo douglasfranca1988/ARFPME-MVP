@@ -1,8 +1,33 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, IsEnum, IsDateString, IsBoolean } from 'class-validator';
+import { IsOptional, IsString, IsEnum, IsDateString, IsBoolean, IsIn, IsInt, Min, Max } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class BaseFilterDto {
+  @ApiPropertyOptional({ minimum: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 100 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  sortBy?: string;
+
+  @ApiPropertyOptional({ enum: ['asc', 'desc'] })
+  @IsOptional()
+  @IsIn(['asc', 'desc'])
+  sortOrder?: 'asc' | 'desc';
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
@@ -53,6 +78,26 @@ export class SocioFilterDto extends BaseFilterDto {
   @IsOptional()
   @IsString()
   lotacaoUnidade?: string;
+}
+
+export class DependentFilterDto extends BaseFilterDto {
+  @ApiPropertyOptional({ enum: ['ATIVO', 'INATIVO', 'REMOVIDO_LIMITE_IDADE'] })
+  @IsOptional()
+  @IsEnum(['ATIVO', 'INATIVO', 'REMOVIDO_LIMITE_IDADE'])
+  status?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  parentescoTipo?: string;
+}
+
+export class PlanFilterDto extends BaseFilterDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  @Type(() => Boolean)
+  permiteDescontoFolha?: boolean;
 }
 
 export class CobrancaFilterDto extends BaseFilterDto {

@@ -1,18 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Users, UserCheck, AlertTriangle, Baby, Wallet, CreditCard } from 'lucide-react';
+import { Users, UserCheck, AlertTriangle, Baby, Wallet, Receipt } from 'lucide-react';
 import { api } from '@/services/api';
 import { formatCurrency } from '@/utils/formatters';
 
 interface DashboardStats {
-  totalSocios?: number;
-  totalAtivos?: number;
-  totalInadimplentes?: number;
-  totalDependentes?: number;
-  totalDescontoFolha?: number;
-  inadimplenciaPercentual?: number;
-  valorAReceber?: number;
-  valorRecebidoMes?: number;
+  competencia: { ano: number; mes: number };
+  associados: { ativos: number; inadimplentes: number };
+  dependentesAtivos: number;
+  cobrancas: Array<{ status: string; _count: { _all: number }; _sum: { valorTotal: number | null } }>;
+  recebimentosDoMes: { quantidade: number; valorLiquido: number };
 }
 
 export function DashboardPage() {
@@ -22,19 +19,19 @@ export function DashboardPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    api.get('/associates/dashboard')
+    api.get('/reports/dashboard')
       .then((res) => setStats(res.data))
       .catch(() => setError('Não foi possível carregar as estatísticas'))
       .finally(() => setLoading(false));
   }, []);
 
   const cards = [
-    { label: 'Total de Sócios', value: stats?.totalSocios, icon: Users, color: 'text-blue-600', bg: 'bg-blue-50' },
-    { label: 'Sócios Ativos', value: stats?.totalAtivos, icon: UserCheck, color: 'text-green-600', bg: 'bg-green-50' },
-    { label: 'Inadimplentes', value: stats?.totalInadimplentes, icon: AlertTriangle, color: 'text-red-600', bg: 'bg-red-50' },
-    { label: 'Dependentes', value: stats?.totalDependentes, icon: Baby, color: 'text-purple-600', bg: 'bg-purple-50' },
-    { label: 'Desconto em Folha', value: stats?.totalDescontoFolha, icon: CreditCard, color: 'text-indigo-600', bg: 'bg-indigo-50' },
-    { label: 'Recebido no Mês', value: stats?.valorRecebidoMes != null ? formatCurrency(stats.valorRecebidoMes) : undefined, icon: Wallet, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+    { label: 'Sócios ativos', value: stats?.associados.ativos, icon: Users, color: 'text-blue-600', bg: '#eff6ff' },
+    { label: 'Inadimplentes', value: stats?.associados.inadimplentes, icon: AlertTriangle, color: 'text-red-600', bg: '#fef2f2' },
+    { label: 'Dependentes ativos', value: stats?.dependentesAtivos, icon: Baby, color: 'text-purple-600', bg: '#faf5ff' },
+    { label: 'Recebimentos no mês', value: stats ? formatCurrency(stats.recebimentosDoMes.valorLiquido) : undefined, icon: Wallet, color: 'text-emerald-600', bg: '#ecfdf5' },
+    { label: 'Pagamentos confirmados', value: stats?.recebimentosDoMes.quantidade, icon: Receipt, color: 'text-indigo-600', bg: '#eef2ff' },
+    { label: 'Cobranças emitidas', value: stats?.cobrancas.reduce((sum, item) => sum + item._count._all, 0), icon: UserCheck, color: 'text-cyan-700', bg: '#ecfeff' },
   ];
 
   return (
@@ -65,7 +62,7 @@ export function DashboardPage() {
                       {card.value ?? '—'}
                     </p>
                   </div>
-                  <div className="h-11 w-11 rounded-lg flex items-center justify-center" style={{ backgroundColor: card.bg === 'bg-blue-50' ? '#eff6ff' : card.bg === 'bg-green-50' ? '#f0fdf4' : card.bg === 'bg-red-50' ? '#fef2f2' : card.bg === 'bg-purple-50' ? '#faf5ff' : card.bg === 'bg-indigo-50' ? '#eff6ff' : '#ecfdf5' }}>
+                  <div className="h-11 w-11 rounded-lg flex items-center justify-center" style={{ backgroundColor: card.bg }}>
                     <Icon className={`h-6 w-6 ${card.color}`} />
                   </div>
                 </div>
@@ -75,16 +72,23 @@ export function DashboardPage() {
         </div>
       )}
 
-      <div className="bg-white rounded-xl shadow-sm border border-secondary-200 p-5">
-        <h2 className="font-semibold text-secondary-900 mb-2">Próximos passos</h2>
-        <p className="text-sm text-secondary-600">
-          Módulos de sócios, dependentes e planos já estão disponíveis na API.
-          As telas e demais módulos serão implementados nas próximas iterações.
-        </p>
-        <p className="mt-2 text-sm text-secondary-500">
-          API: <code className="bg-secondary-100 px-1 rounded">/api/v1/docs</code>
-        </p>
-      </div>
+      {stats && (
+        <section className="rounded-lg border border-secondary-200 bg-white p-5">
+          <div>
+            <h2 className="font-semibold text-secondary-900">Cobranças por status</h2>
+            <p className="text-sm text-secondary-500">Competência {String(stats.competencia.mes).padStart(2, '0')}/{stats.competencia.ano}</p>
+          </div>
+          <div className="mt-4 divide-y divide-secondary-100">
+            {stats.cobrancas.map((item) => (
+              <div key={item.status} className="flex items-center justify-between py-3 text-sm">
+                <span className="text-secondary-700">{item.status.replace(/_/g, ' ')}</span>
+                <span className="font-medium text-secondary-900">{item._count._all} · {formatCurrency(item._sum.valorTotal ?? 0)}</span>
+              </div>
+            ))}
+            {stats.cobrancas.length === 0 && <p className="py-3 text-sm text-secondary-500">Nenhuma cobrança registrada.</p>}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

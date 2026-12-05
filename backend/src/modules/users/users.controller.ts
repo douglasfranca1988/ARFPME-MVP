@@ -32,6 +32,13 @@ export class UsersController {
     return this.usersService.findAll(filter, pagination);
   }
 
+  @Get('profiles')
+  @RequirePermissions('usuario:read')
+  @ApiOperation({ summary: 'Listar perfis de acesso disponíveis' })
+  async findProfiles() {
+    return this.usersService.findProfiles();
+  }
+
   @Get(':id')
   @RequirePermissions('usuario:read')
   @ApiOperation({ summary: 'Obter usuário por ID' })

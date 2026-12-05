@@ -72,6 +72,36 @@ PUT    /api/v1/plans/:id                # Atualizar
 DELETE /api/v1/plans/:id                # Excluir
 ```
 
+### Cobranças e Pagamentos
+```
+POST   /api/v1/cobrancas/generate             # Gerar por ano/mês; repetição não duplica cobranças
+GET    /api/v1/cobrancas                      # Listar com status, sócio, competência e paginação
+GET    /api/v1/cobrancas/:id                  # Consultar cobrança e pagamentos
+PUT    /api/v1/cobrancas/:id/cancel           # Cancelar cobrança não paga
+POST   /api/v1/cobrancas/:id/pagamentos       # Registrar recebimento e atualizar saldo
+GET    /api/v1/pagamentos                     # Listar pagamentos
+```
+
+O registro de pagamento atual é manual/confirmado pelo usuário. Emissão e confirmação automática por Asaas, EFI ou outro gateway ainda precisam de credenciais e implementação do provedor.
+
+### Relatórios
+```
+GET    /api/v1/reports/dashboard              # Indicadores do mês atual
+GET    /api/v1/reports/cobrancas              # Cobranças paginadas por competência
+GET    /api/v1/reports/recebimentos?ano=&mes= # Recebimentos agrupados por forma de pagamento
+```
+
+### LGPD
+```
+GET    /api/v1/lgpd/socios/:id/export         # Exportar cadastro e histórico financeiro
+POST   /api/v1/lgpd/socios/:id/consentimentos # Registrar concessão ou revogação
+POST   /api/v1/lgpd/socios/:id/solicitacoes   # Abrir solicitação do titular
+GET    /api/v1/lgpd/solicitacoes              # Listar solicitações
+PUT    /api/v1/lgpd/solicitacoes/:id/status   # Atualizar andamento
+```
+
+Solicitações de exclusão e anonimização são registradas e acompanhadas; a remoção definitiva não é automatizada para evitar apagar registros sujeitos a retenção legal/financeira.
+
 ## Códigos de Erro
 
 | Código | HTTP | Descrição |

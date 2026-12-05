@@ -2,7 +2,7 @@ import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 
 export const CurrentUser = createParamDecorator(
   (data: unknown, ctx: ExecutionContext) => {
-    const request = ctx.switchToHttp().getRequest();
-    return data ? request.user?.[data] : request.user;
+    const request = ctx.switchToHttp().getRequest<{ user?: Record<string, unknown> }>();
+    return data ? request.user?.[String(data)] : request.user;
   },
 );

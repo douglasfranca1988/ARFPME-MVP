@@ -89,6 +89,13 @@ export class UsersService {
     return paginate(data.map((u) => this.sanitizeUser(u)), total, pagination.page, pagination.limit);
   }
 
+  async findProfiles() {
+    return this.prisma.perfil.findMany({
+      select: { id: true, nome: true, descricao: true },
+      orderBy: { nome: 'asc' },
+    });
+  }
+
   async findById(id: string) {
     const user = await this.prisma.usuario.findUnique({
       where: { id },

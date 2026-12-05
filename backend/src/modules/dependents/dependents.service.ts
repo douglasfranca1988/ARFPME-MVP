@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException, Logger } from '@nestjs/common';
+import { StatusDependente } from '@prisma/client';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import { StorageService } from '../../shared/storage/storage.service';
 import { PaginationParams, paginate } from '../../common/pipes/pagination.pipe';
@@ -150,7 +151,7 @@ export class DependentsService {
     return this.formatResponse(updated);
   }
 
-  async updateStatus(id: string, status: string, motivo: string, updatedById: string) {
+  async updateStatus(id: string, status: StatusDependente, motivo: string, updatedById: string) {
     const dependente = await this.findById(id);
 
     const updated = await this.prisma.dependente.update({

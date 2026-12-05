@@ -37,6 +37,7 @@ services:
       - arfpme-network
 
   minio:
+    profiles: [storage]
     image: minio/minio:latest
     container_name: arfpme-minio
     command: server /data --console-address ":9001"
@@ -69,8 +70,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:-your-super-secret-jwt-key-change-in-production}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-your-refresh-secret-change-in-production}
       API_PREFIX: ${API_PREFIX:-api/v1}
-      PORT: ${BACKEND_PORT:-3000}
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      PORT: 3000
+      FRONTEND_URL: "${FRONTEND_URL:-http://localhost:5173},https://${CODESPACE_NAME:-localhost}-${FRONTEND_PORT:-5173}.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
       MINIO_ENDPOINT: ${MINIO_ENDPOINT:-minio:9000}
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin123}
@@ -99,11 +100,9 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      minio:
-        condition: service_healthy
     networks:
       - arfpme-network
-    command: npm run start:dev
+    command: ["sh", "-c", "npx prisma db push && npx prisma db seed && npm run start:dev"]
 
   frontend:
     build:
@@ -113,7 +112,8 @@ services:
     container_name: arfpme-frontend
     environment:
       NODE_ENV: development
-      VITE_API_URL: ${VITE_API_URL:-http://localhost:3000/api/v1}
+      VITE_API_URL: ${VITE_API_URL:-/api/v1}
+      API_PROXY_TARGET: http://backend:3000
       VITE_APP_NAME: ${VITE_APP_NAME:-ARFPME}
     volumes:
       - ./frontend:/app

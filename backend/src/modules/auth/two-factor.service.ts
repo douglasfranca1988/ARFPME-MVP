@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { randomBytes } from 'crypto';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import * as otplib from 'otplib';
 import * as QRCode from 'qrcode';
