@@ -10,26 +10,8 @@ env:
   NODE_VERSION: '20'
 
 jobs:
-  lint:
-    name: Lint & Type Check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-      - working-directory: ./backend
-        run: npm ci
-      - working-directory: ./frontend
-        run: npm ci
-      - working-directory: ./backend
-        run: npm run lint
-      - working-directory: ./frontend
-        run: npm run lint
-
-  test:
-    name: Tests
+  backend-check:
+    name: Backend Lint, Build & Tests
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -40,29 +22,61 @@ jobs:
           POSTGRES_PASSWORD: arfpme123
         ports:
           - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
       redis:
         image: redis:7-alpine
         ports:
           - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
       - working-directory: ./backend
         run: npm ci
       - working-directory: ./backend
         run: npx prisma generate
       - working-directory: ./backend
+        run: npx eslint "{src,apps,libs,test}/**/*.ts"
+      - working-directory: ./backend
+        run: npm run build
+      - working-directory: ./backend
         run: npx prisma migrate deploy
         env:
           DATABASE_URL: postgresql://arfpme:arfpme123@localhost:5432/arfpme_test?schema=public
       - working-directory: ./backend
-        run: npm run test
+        run: npm run test -- --ci
         env:
           DATABASE_URL: postgresql://arfpme:arfpme123@localhost:5432/arfpme_test?schema=public
           REDIS_URL: redis://localhost:6379
           JWT_SECRET: test-jwt-secret-32-characters-minimum-length
           JWT_REFRESH_SECRET: test-refresh-secret-32-characters-minimum
           NODE_ENV: test
+
+  frontend-check:
+    name: Frontend Lint & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+      - working-directory: ./frontend
+        run: npm ci
+      - working-directory: ./frontend
+        run: npx eslint "src/**/*.{ts,tsx}"
+      - working-directory: ./frontend
+        run: npm run build

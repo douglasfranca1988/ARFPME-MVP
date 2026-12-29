@@ -57,8 +57,9 @@ export function BillingPage() {
   const [selectedCharge, setSelectedCharge] = useState<Charge | null>(null);
   const [amount, setAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('PIX');
-  const canGenerate = user?.permissions.includes('cobranca:create') ?? false;
-  const canRegisterPayment = user?.permissions.includes('pagamento:create') ?? false;
+  const permissions = user?.permissions ?? [];
+  const canGenerate = permissions.includes('cobranca:create');
+  const canRegisterPayment = permissions.includes('pagamento:create');
 
   async function loadCharges(nextPage = page) {
     setLoading(true);

@@ -16,6 +16,7 @@ export function LoginPage() {
   const { login } = useAuthStore();
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
+  const [requires2FA, setRequires2FA] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   const from = (location.state as { from?: Location })?.from?.pathname || '/dashboard';
@@ -38,8 +39,12 @@ export function LoginPage() {
       });
       navigate(from, { replace: true });
     } catch (error: any) {
+      const message = error.response?.data?.message;
+      if (typeof message === 'string' && message.includes('2FA')) {
+        setRequires2FA(true);
+      }
       toast({
-        title: error.response?.data?.message || t('auth.invalidCredentials'),
+        title: message || t('auth.invalidCredentials'),
         variant: 'destructive',
       });
     } finally {
@@ -107,6 +112,24 @@ export function LoginPage() {
                 )}
               </div>
             </div>
+
+            {requires2FA && (
+              <div>
+                <Label htmlFor="twoFactorCode">{t('auth.twoFactorCode', 'Código 2FA')}</Label>
+                <div className="relative mt-1">
+                  <Input
+                    id="twoFactorCode"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    placeholder="000000"
+                    {...register('twoFactorCode')}
+                    disabled={isLoading}
+                  />
+                </div>
+              </div>
+            )}
 
             <Button
               type="submit"

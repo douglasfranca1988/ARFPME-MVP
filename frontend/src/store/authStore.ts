@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import axios from 'axios';
 import { api } from '@/services/api';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
 
 interface User {
   id: string;
@@ -11,6 +14,13 @@ interface User {
   doisFatoresAtivo: boolean;
   ultimoLogin?: string;
   permissions: string[];
+}
+
+function normalizeUser(rawUser: User): User {
+  return {
+    ...rawUser,
+    permissions: Array.isArray(rawUser?.permissions) ? rawUser.permissions : [],
+  };
 }
 
 interface AuthState {
@@ -48,7 +58,7 @@ export const useAuthStore = create<AuthState>()(
           const { user, accessToken, refreshToken } = response.data;
           api.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`;
           set({
-            user,
+            user: normalizeUser(user),
             accessToken,
             refreshToken,
             isAuthenticated: true,
@@ -84,17 +94,23 @@ export const useAuthStore = create<AuthState>()(
         if (!refreshToken) throw new Error('No refresh token');
 
         try {
-          const response = await api.post('/auth/refresh', { refreshToken });
+          const response = await axios.post(`${API_URL}/auth/refresh`, { refreshToken });
           const { accessToken, refreshToken: newRefreshToken } = response.data;
           api.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`;
           set({ accessToken, refreshToken: newRefreshToken });
         } catch (error) {
-          get().logout();
+          delete api.defaults.headers.common['Authorization'];
+          set({
+            user: null,
+            accessToken: null,
+            refreshToken: null,
+            isAuthenticated: false,
+          });
           throw error;
         }
       },
 
-      setUser: (user) => set({ user }),
+      setUser: (user) => set({ user: normalizeUser(user) }),
       setTokens: (accessToken, refreshToken) => {
         api.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`;
         set({ accessToken, refreshToken });
@@ -109,12 +125,12 @@ export const useAuthStore = create<AuthState>()(
         try {
           api.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`;
           const response = await api.get('/auth/me');
-          set({ user: response.data, isAuthenticated: true, isLoading: false });
-        } catch (error) {
+          set({ user: normalizeUser(response.data), isAuthenticated: true, isLoading: false });
+        } catch {
           try {
             await get().refreshAccessToken();
             const response = await api.get('/auth/me');
-            set({ user: response.data, isAuthenticated: true, isLoading: false });
+            set({ user: normalizeUser(response.data), isAuthenticated: true, isLoading: false });
           } catch {
             delete api.defaults.headers.common['Authorization'];
             set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false, isLoading: false });

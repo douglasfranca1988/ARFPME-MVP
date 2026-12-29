@@ -182,7 +182,7 @@ export class AssociatesService {
       if (existing) throw new ConflictException('E-mail já cadastrado');
     }
 
-    let enderecoId = socio.enderecoId;
+    const enderecoId = socio.enderecoId;
     if (updateDto.endereco) {
       await this.prisma.endereco.update({
         where: { id: socio.enderecoId },

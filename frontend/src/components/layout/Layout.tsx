@@ -19,8 +19,9 @@ export function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, logout } = useAuthStore();
+  const permissions = user?.permissions ?? [];
   const visibleNavigation = navigation.filter(
-    (item) => !item.permission || user?.permissions.includes(item.permission),
+    (item) => !item.permission || permissions.includes(item.permission),
   );
 
   const handleLogout = () => {
