@@ -1,5 +1,5 @@
 import { Controller, Post, Get, Body, Req, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 
 import { AuthService } from './auth.service';
@@ -12,7 +12,9 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { Verify2FADto } from './dto/two-factor.dto';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -33,7 +35,7 @@ export class AuthController {
 
   @Public()
   @Post('register')
-  @ApiOperation({ summary: 'Registrar novo usuário' })
+  @ApiOperation({ summary: 'Registrar primeiro administrador (bootstrap)' })
   async register(@Body() registerDto: RegisterDto) {
     return this.authService.register(registerDto);
   }
@@ -46,29 +48,35 @@ export class AuthController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   @Post('logout')
   @ApiOperation({ summary: 'Logout' })
-  async logout(@Body('sub') userId: string) {
+  async logout(@CurrentUser('sub') userId: string) {
     await this.authService.logout(userId);
     return { success: true };
   }
 
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   @Post('change-password')
   @ApiOperation({ summary: 'Alterar senha' })
   async changePassword(
-    @Body('sub') userId: string,
+    @CurrentUser('sub') userId: string,
     @Body() changePasswordDto: ChangePasswordDto,
   ) {
-    await this.authService.changePassword(userId, changePasswordDto.currentPassword, changePasswordDto.newPassword);
+    await this.authService.changePassword(
+      userId,
+      changePasswordDto.currentPassword,
+      changePasswordDto.newPassword,
+    );
     return { success: true };
   }
 
   @Public()
   @Post('forgot-password')
   @ApiOperation({ summary: 'Solicitar reset de senha' })
-  async forgotPassword(@Body('email') email: string) {
-    return this.authService.requestPasswordReset(email);
+  async forgotPassword(@Body() forgotPasswordDto: ForgotPasswordDto) {
+    return this.authService.requestPasswordReset(forgotPasswordDto.email);
   }
 
   @Public()
@@ -79,9 +87,34 @@ export class AuthController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   @Get('me')
   @ApiOperation({ summary: 'Obter usuário logado' })
-  async me(@CurrentUser() user: any) {
-    return user;
+  async me(@CurrentUser('sub') userId: string) {
+    return this.authService.getProfile(userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Post('2fa/generate')
+  @ApiOperation({ summary: 'Gerar segredo e QR Code para ativação de 2FA' })
+  async generate2FA(@CurrentUser('sub') userId: string) {
+    return this.twoFactorService.generateSecret(userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Post('2fa/enable')
+  @ApiOperation({ summary: 'Confirmar código TOTP e ativar 2FA' })
+  async enable2FA(@CurrentUser('sub') userId: string, @Body() dto: Verify2FADto) {
+    return this.twoFactorService.verifyAndEnable(userId, dto.token);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Post('2fa/disable')
+  @ApiOperation({ summary: 'Desativar 2FA mediante código TOTP válido' })
+  async disable2FA(@CurrentUser('sub') userId: string, @Body() dto: Verify2FADto) {
+    return this.twoFactorService.disable(userId, dto.token);
   }
 }

@@ -50,8 +50,9 @@ export function AssociatesPage() {
   const [dependents, setDependents] = useState<Dependent[]>([]);
   const [dependentsLoading, setDependentsLoading] = useState(false);
   const [dependentSaving, setDependentSaving] = useState(false);
-  const canReadDependents = user?.permissions.includes('dependente:read') ?? false;
-  const canCreateDependent = user?.permissions.includes('dependente:create') ?? false;
+  const permissions = user?.permissions ?? [];
+  const canReadDependents = permissions.includes('dependente:read');
+  const canCreateDependent = permissions.includes('dependente:create');
 
   async function loadAssociates(nextPage = page, query = submittedSearch) {
     setLoading(true);
